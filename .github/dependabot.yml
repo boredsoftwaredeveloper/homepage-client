@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    # The Angular toolchain must move together and one major at a time. Dependabot bumped
+    # compiler/build-angular to v21 and common/router to v22 while the app is on v19, which broke
+    # `npm ci`. Major upgrades are done deliberately (19 -> 20 -> 21), not by Dependabot.
+    ignore:
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-devkit/*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "zone.js"
+        update-types:
+          - "minor"
+          - "patch"
