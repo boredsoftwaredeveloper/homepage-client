@@ -61,4 +61,10 @@ describe('LoginComponent', () => {
     const fixture = create({ returnUrl: 'https://evil.example' });
     expect(fixture.nativeElement.innerHTML).not.toContain('evil.example');
   });
+
+  it('links back to the site', () => {
+    const link = create({}).nativeElement.querySelector('a.back-link') as HTMLAnchorElement;
+
+    expect(link.getAttribute('href')).toBe('/');
+  });
 });
