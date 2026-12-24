@@ -1,11 +1,9 @@
-<main class="auth-page">
-  <a class="back-link" routerLink="/">&larr; Back to the site</a>
-  <section class="auth-card" aria-labelledby="register-title">
-    <header class="auth-header">
-      <span class="material-icons-outlined auth-icon">person_add</span>
-      <h1 id="register-title" class="auth-title">Create an account</h1>
-      <p class="auth-subtitle">We will email you a link to confirm your address.</p>
-    </header>
+<div class="auth-body">
+  <header class="auth-header">
+    <span class="material-icons-outlined auth-icon">person_add</span>
+    <h2 id="register-title" class="auth-title">New here? Welcome to the chaos.</h2>
+    <p class="auth-subtitle">We will email you a link to confirm your address.</p>
+  </header>
 
     @if (done()) {
       <div class="notice notice-success" role="status">
@@ -71,5 +69,4 @@
 
       <p class="auth-links">Already have an account? <a routerLink="/login">Sign in</a></p>
     }
-  </section>
-</main>
+</div>

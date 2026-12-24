@@ -1,6 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
 import { HeaderComponent } from '../../components/header/header.component';
+import { AuthDialogComponent, AuthDialogMode } from '../../components/auth-dialog/auth-dialog.component';
 import { HeroComponent } from '../../components/hero/hero.component';
 import { AboutComponent } from '../../components/about/about.component';
 import { PaperTrailComponent } from '../../components/paper-trail/paper-trail.component';
@@ -26,12 +30,19 @@ import { ArchitectureDialogComponent } from '../../components/architecture-dialo
     RegretStreamComponent,
     FooterComponent,
     ArchitectureDialogComponent,
+    AuthDialogComponent,
   ],
   templateUrl: './homepage.component.html',
   styleUrl: './homepage.component.scss',
 })
 export class HomepageComponent {
   expandedCard: string | null = null;
+
+  /** `login` or `register` when the route is /login or /register: the popup shows over the page. */
+  readonly authDialog = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('dialog') as AuthDialogMode | null)),
+    { initialValue: null },
+  );
 
   openCard(card: string): void {
     this.expandedCard = card;

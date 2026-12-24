@@ -1,11 +1,9 @@
-<main class="auth-page">
-  <a class="back-link" routerLink="/">&larr; Back to the site</a>
-  <section class="auth-card" aria-labelledby="login-title">
-    <header class="auth-header">
-      <span class="material-icons-outlined auth-icon">lock</span>
-      <h1 id="login-title" class="auth-title">Sign in</h1>
-      <p class="auth-subtitle">Welcome back.</p>
-    </header>
+<div class="auth-body">
+  <header class="auth-header">
+    <span class="material-icons-outlined auth-icon">lock</span>
+    <h2 id="login-title" class="auth-title">Oh, it's you again.</h2>
+    <p class="auth-subtitle">Prove you're the one who broke production.</p>
+  </header>
 
     @switch (failure()) {
       @case ('invalid') {
@@ -20,6 +18,9 @@
       }
       @case ('throttled') {
         <div class="notice notice-error" role="alert">Too many attempts. Wait a minute and try again.</div>
+      }
+      @case ('sso') {
+        <div class="notice notice-error" role="alert">Sign-in could not be completed. Please try again.</div>
       }
     }
 
@@ -50,5 +51,4 @@
     }
 
     <p class="auth-links">No account yet? <a routerLink="/register">Create one</a></p>
-  </section>
-</main>
+</div>

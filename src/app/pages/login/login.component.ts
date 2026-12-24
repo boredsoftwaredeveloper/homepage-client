@@ -6,7 +6,7 @@ import { AccountApiService } from '../../services/account-api.service';
 import { ResendVerificationComponent } from '../auth-shared/resend-verification.component';
 
 /** Why the auth server sent the browser back here, from its `?error=` redirect. */
-export type LoginFailure = 'invalid' | 'unverified' | 'throttled';
+export type LoginFailure = 'invalid' | 'unverified' | 'throttled' | 'sso';
 
 /**
  * Sign-in page. The form is a real HTML form posted straight to the auth server (`POST /login`), not an HTTP call:
@@ -37,7 +37,7 @@ export class LoginComponent implements OnInit {
     const params = this.route.snapshot.queryParamMap;
     if (params.has('error')) {
       const reason = params.get('error');
-      this.failure.set(reason === 'unverified' || reason === 'throttled' ? reason : 'invalid');
+      this.failure.set(reason === 'unverified' || reason === 'throttled' || reason === 'sso' ? reason : 'invalid');
     }
     this.loadCsrf();
   }
