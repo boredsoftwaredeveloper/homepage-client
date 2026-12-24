@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Output, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 /**
@@ -16,7 +17,7 @@ import { AuthService } from '../../services/auth.service';
 @Component({
   selector: 'app-login-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './login-dialog.component.html',
   styleUrl: './login-dialog.component.scss',
 })

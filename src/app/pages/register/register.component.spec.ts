@@ -24,6 +24,10 @@ describe('RegisterComponent', () => {
   const fill = (email: string, password: string, confirm = password) =>
     component.form.setValue({ email, password, confirm });
 
+  it('links back to the site', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.back-link')?.getAttribute('href')).toBe('/');
+  });
+
   it('does not call the server while the form is invalid', () => {
     fill('not-an-email', 'short');
 

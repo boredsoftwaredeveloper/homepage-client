@@ -225,6 +225,20 @@
   font-size: 18px;
 }
 
+// ── Sign-up link ─────────────────────────────────────────────────
+
+.signup-note {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-subtext);
+
+  a {
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+}
+
 // ── Footer note ──────────────────────────────────────────────────
 
 .footer-note {

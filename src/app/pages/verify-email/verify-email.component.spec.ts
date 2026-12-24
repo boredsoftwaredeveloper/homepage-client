@@ -36,6 +36,12 @@ describe('VerifyEmailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Confirm my email');
   });
 
+  it('links back to the site', () => {
+    const fixture = create({ token: 'raw-token' });
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.back-link')?.getAttribute('href')).toBe('/');
+  });
+
   it('removes the token from the address bar', () => {
     create({ token: 'raw-token' });
 
