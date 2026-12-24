@@ -103,7 +103,7 @@ STATUS: LIVE ON GCP CLOUD RUN
 ------------------------------
 API Gateway, Profile Service, and Regret Stream Service are deployed to
 us-central1 behind api.boredsoftwaredeveloper.xyz. Reads are public,
-writes require a Supabase JWT validated via the project's JWKS. All
+writes require the owner to be signed in: the gateway keeps the login session server-side and sends its access token, a JWT issued by the auth service, which the services validate against its public keys. All
 three services scale to zero when idle, so the first request after a
 quiet period pays a cold-start penalty.
 

@@ -12,7 +12,4 @@ export const environment = {
 
   /** auth-service base URL (no trailing slash): hosts the login form post and the account API */
   authUrl: 'http://localhost:8083',
-
-  /** OAuth callback URL — the page Supabase redirects to after OAuth */
-  oauthCallbackUrl: 'http://localhost:4200/auth/callback',
 };
