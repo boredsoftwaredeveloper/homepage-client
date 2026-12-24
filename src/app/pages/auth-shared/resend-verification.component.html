@@ -1,0 +1,18 @@
+<div class="resend">
+  @if (sent()) {
+    <div class="notice notice-success" role="status">
+      If that address has an account that is not verified yet, a new link is on its way.
+    </div>
+  } @else {
+    <div class="form-field">
+      <label for="resend-email">Send the verification link again</label>
+      <input #email id="resend-email" type="email" autocomplete="email" maxlength="320" placeholder="you@example.com" />
+    </div>
+    @if (error(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    <button type="button" class="submit-btn" [disabled]="sending()" (click)="resend(email.value)">
+      {{ sending() ? 'Sending…' : 'Send link' }}
+    </button>
+  }
+</div>

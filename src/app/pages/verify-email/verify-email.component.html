@@ -1,0 +1,33 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="verify-title">
+    <header class="auth-header">
+      <span class="material-icons-outlined auth-icon">mark_email_read</span>
+      <h1 id="verify-title" class="auth-title">Confirm your email</h1>
+    </header>
+
+    @switch (state()) {
+      @case ('ready') {
+        <p class="auth-subtitle">Press the button to confirm your email address.</p>
+        <button type="button" class="submit-btn" (click)="confirm()">Confirm my email</button>
+      }
+      @case ('working') {
+        <p class="auth-subtitle" role="status">Confirming…</p>
+      }
+      @case ('done') {
+        <div class="notice notice-success" role="status">Your email address is confirmed. You can sign in now.</div>
+        <a class="submit-btn" routerLink="/login">Go to sign in</a>
+      }
+      @case ('failed') {
+        <div class="notice notice-error" role="alert">{{ error() }}</div>
+        <p class="auth-subtitle">The link may have expired or already been used. Ask for a new one.</p>
+        <app-resend-verification />
+      }
+      @case ('missing') {
+        <div class="notice notice-error" role="alert">This link is incomplete. Open the link from your email again.</div>
+        <app-resend-verification />
+      }
+    }
+
+    <p class="auth-links"><a routerLink="/login">Back to sign in</a></p>
+  </section>
+</main>
