@@ -24,8 +24,8 @@ describe('RegisterComponent', () => {
   const fill = (email: string, password: string, confirm = password) =>
     component.form.setValue({ email, password, confirm });
 
-  it('links back to the site', () => {
-    expect((fixture.nativeElement as HTMLElement).querySelector('a.back-link')?.getAttribute('href')).toBe('/');
+  it('stays inside the popup: no separate-page chrome', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.back-link, main.auth-page')).toBeNull();
   });
 
   it('does not call the server while the form is invalid', () => {

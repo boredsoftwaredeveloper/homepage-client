@@ -49,6 +49,8 @@ describe('LoginComponent', () => {
     expect(create({ error: 'throttled' }).nativeElement.textContent).toContain('Too many attempts');
     TestBed.resetTestingModule();
     expect(create({ error: '<script>' }).nativeElement.textContent).toContain('Invalid email or password');
+    TestBed.resetTestingModule();
+    expect(create({ error: 'sso' }).nativeElement.textContent).toContain('Sign-in could not be completed');
   });
 
   it('offers to resend the link only for an unverified account', () => {
@@ -62,9 +64,9 @@ describe('LoginComponent', () => {
     expect(fixture.nativeElement.innerHTML).not.toContain('evil.example');
   });
 
-  it('links back to the site', () => {
-    const link = create({}).nativeElement.querySelector('a.back-link') as HTMLAnchorElement;
+  it('points to the create-account tab instead of a separate page', () => {
+    const link = create({}).nativeElement.querySelector('.auth-links a') as HTMLAnchorElement;
 
-    expect(link.getAttribute('href')).toBe('/');
+    expect(link.getAttribute('href')).toBe('/register');
   });
 });

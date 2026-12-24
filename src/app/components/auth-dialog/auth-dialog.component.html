@@ -1,0 +1,18 @@
+<div class="overlay" (click)="close()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Sign in or create an account" (click)="stopPropagation($event)">
+    <button type="button" class="close-btn" (click)="close()" aria-label="Close">
+      <span class="material-icons-outlined">close</span>
+    </button>
+
+    <nav class="tabs" aria-label="Account">
+      <a routerLink="/login" class="tab" [class.active]="mode() === 'login'" [attr.aria-current]="mode() === 'login' ? 'page' : null">Sign in</a>
+      <a routerLink="/register" class="tab" [class.active]="mode() === 'register'" [attr.aria-current]="mode() === 'register' ? 'page' : null">Create account</a>
+    </nav>
+
+    @if (mode() === 'login') {
+      <app-login />
+    } @else {
+      <app-register />
+    }
+  </div>
+</div>
