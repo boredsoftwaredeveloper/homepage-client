@@ -8,3 +8,4 @@ export { FeedPost, CodeSnippet, CodeLine, CodeSegment, ImageContent } from './fe
 export { NavLink } from './nav-link.model';
 export { FooterData, FooterLink } from './footer.model';
 export { AuthResponse, OAuthUrlResponse } from './auth.model';
+export { CsrfToken, RegisterRequest, ResendVerificationRequest, VerifyEmailRequest } from './account.model';

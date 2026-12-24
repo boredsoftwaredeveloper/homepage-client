@@ -1,0 +1,53 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="login-title">
+    <header class="auth-header">
+      <span class="material-icons-outlined auth-icon">lock</span>
+      <h1 id="login-title" class="auth-title">Sign in</h1>
+      <p class="auth-subtitle">Welcome back.</p>
+    </header>
+
+    @switch (failure()) {
+      @case ('invalid') {
+        <div class="notice notice-error" role="alert">
+          Invalid email or password. Five wrong passwords lock the account for 15 minutes.
+        </div>
+      }
+      @case ('unverified') {
+        <div class="notice notice-info" role="alert">
+          Your email address is not verified yet. Open the link we sent you, or ask for a new one below.
+        </div>
+      }
+      @case ('throttled') {
+        <div class="notice notice-error" role="alert">Too many attempts. Wait a minute and try again.</div>
+      }
+    }
+
+    @if (csrfFailed()) {
+      <div class="notice notice-error" role="alert">
+        Could not reach the sign-in server.
+        <button type="button" class="link-btn" (click)="loadCsrf()">Try again</button>
+      </div>
+    }
+
+    <form class="auth-form" method="post" [attr.action]="loginAction">
+      <div class="form-field">
+        <label for="username">Email</label>
+        <input id="username" name="username" type="email" autocomplete="username" maxlength="320" required />
+      </div>
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+      </div>
+      @if (csrf(); as token) {
+        <input type="hidden" [attr.name]="token.parameterName" [value]="token.token" />
+      }
+      <button class="submit-btn" type="submit" [disabled]="!csrf()">Sign in</button>
+    </form>
+
+    @if (failure() === 'unverified') {
+      <app-resend-verification />
+    }
+
+    <p class="auth-links">No account yet? <a routerLink="/register">Create one</a></p>
+  </section>
+</main>
