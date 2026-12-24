@@ -31,14 +31,14 @@
         </button>
       </div>
     } @else {
-      <button (click)="openLogin()" class="auth-btn login-btn" aria-label="Log in">
+      <button (click)="login()" class="auth-btn login-btn" aria-label="Log in">
         <span class="material-icons-outlined">login</span>
         <span class="login-label">Login</span>
       </button>
+      <a routerLink="/register" class="auth-btn signup-link" aria-label="Create an account">
+        <span class="material-icons-outlined">person_add</span>
+        <span class="login-label">Sign up</span>
+      </a>
     }
   </div>
 </header>
-
-@if (showLoginDialog()) {
-  <app-login-dialog (closed)="closeLogin()" />
-}

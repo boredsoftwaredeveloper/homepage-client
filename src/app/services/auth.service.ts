@@ -1,144 +1,70 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { environment } from '../../environments/environment';
-import { AuthResponse, OAuthUrlResponse } from '../models/auth.model';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { IdClaims } from '../models/auth.model';
+import { decodeIdToken } from '../utils/id-token';
+import { BrowserNavigation } from './browser-navigation.service';
+import { GatewayCsrfService } from './gateway-csrf.service';
 
 /**
- * Client-side auth service that proxies all authentication through the
- * API Gateway. The frontend **never** talks to Supabase directly.
+ * Who is signed in, as far as the page is concerned.
  *
- * Tokens are stored in `localStorage` so they survive page refreshes.
- * A reactive `isLoggedIn` signal drives UI updates.
+ * Signing in and out are browser navigations handled by the gateway, which keeps the tokens in a server-side session
+ * behind an HttpOnly cookie. The page never sees a password or an access/refresh token: it only learns the signed-in
+ * user from the ID token at `GET /session`, for display. Nothing is stored in the browser.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly baseUrl = `${environment.apiGatewayUrl}/auth`;
+  private readonly user = signal<IdClaims | null>(null);
 
-  private readonly _accessToken = signal<string | null>(
-    localStorage.getItem('access_token')
-  );
-  private readonly _email = signal<string | null>(
-    localStorage.getItem('auth_email')
-  );
+  readonly isLoggedIn = computed(() => this.user() !== null);
+  readonly isOwner = computed(() => this.user()?.roles.includes('OWNER') ?? false);
+  readonly email = computed(() => this.user()?.email ?? null);
 
-  /** Whether the user currently holds a token. */
-  readonly isLoggedIn = computed(() => !!this._accessToken());
+  constructor(
+    private readonly http: HttpClient,
+    private readonly csrf: GatewayCsrfService,
+    private readonly navigation: BrowserNavigation,
+  ) {}
 
-  /** The authenticated user's email (or null). */
-  readonly email = computed(() => this._email());
-
-  constructor(private readonly http: HttpClient) {}
-
-  // ── Email / password ────────────────────────────────────────────
-
-  /** Create a new account and store the returned tokens. */
-  async signUp(email: string, password: string): Promise<void> {
-    const res = await firstValueFrom(
-      this.http.post<AuthResponse>(`${this.baseUrl}/signup`, { email, password })
-    );
-    this.storeTokens(res);
-  }
-
-  /** Log in with email & password and store the returned tokens. */
-  async login(email: string, password: string): Promise<void> {
-    const res = await firstValueFrom(
-      this.http.post<AuthResponse>(`${this.baseUrl}/login`, { email, password })
-    );
-    this.storeTokens(res);
-  }
-
-  // ── OAuth ───────────────────────────────────────────────────────
-
-  /**
-   * Opens the OAuth provider's authorization page in a popup window.
-   * After the user authenticates, Supabase redirects to our callback URL
-   * where we extract the auth code and exchange it for tokens.
-   */
-  async loginWithOAuth(provider: 'google' | 'github'): Promise<void> {
-    const redirectTo = environment.oauthCallbackUrl;
-    const res = await firstValueFrom(
-      this.http.get<OAuthUrlResponse>(
-        `${this.baseUrl}/oauth/${provider}`,
-        { params: { redirect_to: redirectTo } }
-      )
-    );
-
-    // Open provider page in a centered popup
-    const width = 500;
-    const height = 600;
-    const left = window.screenX + (window.innerWidth - width) / 2;
-    const top = window.screenY + (window.innerHeight - height) / 2;
-    window.open(
-      res.url,
-      'oauth-popup',
-      `width=${width},height=${height},left=${left},top=${top}`
-    );
-  }
-
-  /**
-   * Called from the OAuth callback route to exchange the one-time code
-   * for access + refresh tokens.
-   */
-  async handleOAuthCallback(code: string): Promise<void> {
-    const res = await firstValueFrom(
-      this.http.post<AuthResponse>(`${this.baseUrl}/callback`, null, {
-        params: { code },
-      })
-    );
-    this.storeTokens(res);
-  }
-
-  // ── Token management ────────────────────────────────────────────
-
-  /** Refresh the access token using the stored refresh token. */
-  async refresh(): Promise<void> {
-    const refreshToken = localStorage.getItem('refresh_token');
-    if (!refreshToken) {
-      this.clearTokens();
-      return;
-    }
+  /** Asks the gateway whether a session exists; 401 (or any failure) means signed out. */
+  async loadSession(): Promise<void> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<AuthResponse>(`${this.baseUrl}/refresh`, {
-          refreshToken,
-        })
+      const jwt = await firstValueFrom(
+        this.http.get(`${environment.apiGatewayUrl}/session`, { responseType: 'text' }),
       );
-      this.storeTokens(res);
+      this.user.set(decodeIdToken(jwt));
     } catch {
-      this.clearTokens();
+      this.user.set(null);
     }
   }
 
-  /** Log out — clears local tokens and invalidates the session server-side. */
+  /** The browser leaves for the auth service and comes back signed in. */
+  login(): void {
+    this.navigation.assign(`${environment.apiGatewayUrl}/oauth2/authorization/bored`);
+  }
+
+  /** The page forgets the user once a call comes back 401. */
+  sessionEnded(): void {
+    this.user.set(null);
+  }
+
+  /**
+   * Ends the session. Logout has to be a real form post (a top-level navigation): the gateway answers with the
+   * redirect to the auth service's end-session endpoint and back, which an XHR cannot follow across origins.
+   */
   async logout(): Promise<void> {
-    try {
-      await firstValueFrom(this.http.post(`${this.baseUrl}/logout`, null));
-    } finally {
-      this.clearTokens();
-    }
-  }
-
-  /** Returns the current access token (called by the HTTP interceptor). */
-  getAccessToken(): string | null {
-    return this._accessToken();
-  }
-
-  // ── Internals ───────────────────────────────────────────────────
-
-  private storeTokens(res: AuthResponse): void {
-    localStorage.setItem('access_token', res.access_token);
-    localStorage.setItem('refresh_token', res.refresh_token);
-    localStorage.setItem('auth_email', res.email);
-    this._accessToken.set(res.access_token);
-    this._email.set(res.email);
-  }
-
-  private clearTokens(): void {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('auth_email');
-    this._accessToken.set(null);
-    this._email.set(null);
+    const csrf = await firstValueFrom(this.csrf.refresh());
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = `${environment.apiGatewayUrl}/logout`;
+    const field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = csrf.parameterName;
+    field.value = csrf.token;
+    form.appendChild(field);
+    document.body.appendChild(form);
+    form.submit();
   }
 }

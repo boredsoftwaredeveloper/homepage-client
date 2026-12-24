@@ -1,13 +1,11 @@
-/** Response shape from the API Gateway auth endpoints. */
-export interface AuthResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
-  expires_in: number;
+/**
+ * What the app knows about the signed-in user: the claims of the ID token the gateway hands out at `GET /session`.
+ * Used for display only; the servers authorise from their own copy of the access token.
+ */
+export interface IdClaims {
+  sub: string;
   email: string;
-}
-
-/** Shape returned by GET /auth/oauth/:provider. */
-export interface OAuthUrlResponse {
-  url: string;
+  email_verified: boolean;
+  roles: string[];
+  exp: number;
 }
