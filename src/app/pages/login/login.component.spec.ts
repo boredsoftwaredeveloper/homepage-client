@@ -43,18 +43,19 @@ describe('LoginComponent', () => {
     expect(el.querySelector('input[type="hidden"]')).toBeNull();
   });
 
-  it('says it is connecting until the token arrives, then offers Sign in', () => {
+  it('says it is connecting until the token arrives, then offers the button', () => {
     const token = new Subject<typeof csrf>();
     const fixture = create({}, () => token);
     const button = (): HTMLButtonElement => fixture.nativeElement.querySelector('button[type="submit"]');
+    const label = (): string => button().querySelector('.submit-label')!.textContent!.trim();
 
-    expect(button().textContent!.trim()).toBe('Connecting…');
+    expect(label()).toBe('Connecting…');
     expect(button().disabled).toBeTrue();
 
     token.next(csrf);
     fixture.detectChanges();
 
-    expect(button().textContent!.trim()).toBe('Sign in');
+    expect(label()).toBe('Let Me In Already');
     expect(button().disabled).toBeFalse();
   });
 
@@ -62,18 +63,19 @@ describe('LoginComponent', () => {
     const fixture = create({});
     const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
     const button = (): HTMLButtonElement => form.querySelector('button[type="submit"]')!;
+    const label = (): string => button().querySelector('.submit-label')!.textContent!.trim();
     form.addEventListener('submit', (event) => event.preventDefault());
 
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     fixture.detectChanges();
 
-    expect(button().textContent!.trim()).toBe('Signing in…');
+    expect(label()).toBe('Signing in…');
     expect(button().disabled).toBeTrue();
 
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     fixture.detectChanges();
 
-    expect(button().textContent!.trim()).toBe('Sign in');
+    expect(label()).toBe('Let Me In Already');
     expect(button().disabled).toBeFalse();
   });
 
