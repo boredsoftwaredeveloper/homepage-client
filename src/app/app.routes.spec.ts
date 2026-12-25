@@ -8,9 +8,10 @@ describe('homeMatcher', () => {
     expect(match()?.posParams).toBeUndefined();
   });
 
-  it('matches /login and /register as the homepage with the popup', () => {
-    expect(match('login')?.posParams?.['dialog'].path).toBe('login');
-    expect(match('register')?.posParams?.['dialog'].path).toBe('register');
+  it('matches the account popups as the homepage with the popup', () => {
+    for (const path of ['login', 'register', 'forgot-password', 'reset-password']) {
+      expect(match(path)?.posParams?.['dialog'].path).toBe(path);
+    }
   });
 
   it('leaves every other path to the other routes', () => {
