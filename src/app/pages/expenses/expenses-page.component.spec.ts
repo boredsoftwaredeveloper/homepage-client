@@ -69,6 +69,7 @@ describe('ExpensesPageComponent', () => {
     expect(load).toHaveBeenCalledWith(WIDGET_SCRIPT);
     expect(widget()!.getAttribute('auth-mode')).toBe('guest');
     expect(widget()!.getAttribute('api-base-url')).toBe(environment.expenses.apiBase);
+    expect(widget()!.getAttribute('signed-in')).toBe('false');
   });
 
   it('signed in: the widget uses the session cookie so the data is saved', async () => {
@@ -86,6 +87,21 @@ describe('ExpensesPageComponent', () => {
     await settle();
 
     expect(widget()!.getAttribute('auth-mode')).toBe('guest');
+    expect(widget()!.getAttribute('signed-in')).toBe('true');
+  });
+
+  it('keeps the same widget when the person signs in while it is open, and tells it', async () => {
+    environment.expenses.persistSignedIn = false;
+    create();
+    await settle();
+    const before = widget();
+    expect(before!.getAttribute('signed-in')).toBe('false');
+
+    loggedIn.set(true);
+    await settle();
+
+    expect(widget()).toBe(before);
+    expect(widget()!.getAttribute('signed-in')).toBe('true');
   });
 
   it('waits for the first session check, so a signed-in person never sees a guest flash', async () => {

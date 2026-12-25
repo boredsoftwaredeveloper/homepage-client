@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, ViewEncapsulation, booleanAttribute, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Api } from './api';
 import { Activity } from './activity';
@@ -20,6 +20,7 @@ import { errorMessage } from './util';
  *   auth-mode         "token" (default: the host hands over a bearer token), "cookie" (the host and the API share a session
  *                     cookie, as behind the portal's gateway) or "guest" (not signed in: data lives in this browser tab only
  *                     and is gone when the session ends).
+ *   signed-in         "true" when the person is signed in to the host but saving is not available yet: only changes the guest-mode note.
  *   (signInRequested) DOM event fired by the guest-mode banner's "Sign in" button, so the host can open its sign-in.
  *   tokenProvider     Property only. () => string | Promise<string>. Preferred: called per request, so refreshes just work.
  *   default-currency  ISO code pre-selected for new groups. Default "USD".
@@ -59,8 +60,12 @@ import { errorMessage } from './util';
           <main class="sw-main">
             @if (ctx.mode() === 'guest') {
               <p class="sw-guest-note" role="note">
-                You're using Hisab Barabar as a guest. What you add stays in this browser tab and is erased when the session ends.
-                <button type="button" class="sw-link" (click)="signInRequested.emit()">Sign in</button> to keep it.
+                @if (signedIn()) {
+                  You're signed in, but saving to your account isn't switched on yet. What you add stays in this browser tab and is erased when the session ends.
+                } @else {
+                  You're using Hisab Barabar as a guest. What you add stays in this browser tab and is erased when the session ends.
+                  <button type="button" class="sw-link" (click)="signInRequested.emit()">Sign in</button> to keep it.
+                }
               </p>
             }
             @switch (nav.tab()) {
@@ -110,6 +115,7 @@ export class Widget {
   readonly defaultCurrency = input('USD');
   readonly theme = input<'light' | 'dark' | 'auto'>('auto');
   readonly authMode = input<AuthMode>('token');
+  readonly signedIn = input(false, { transform: booleanAttribute });
   readonly authError = output<void>();
   readonly signInRequested = output<void>();
 
