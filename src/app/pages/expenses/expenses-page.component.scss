@@ -1,0 +1,21 @@
+split-expenses {
+  /* Fills the popup (a flex column), so the tab bar sits at the bottom and no empty strip shows below the widget. */
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+.notice {
+  display: block;
+  padding: 32px;
+  color: var(--color-subtext);
+}
+
+.retry {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}

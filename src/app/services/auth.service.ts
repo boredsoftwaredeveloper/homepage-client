@@ -18,6 +18,10 @@ import { GatewayCsrfService } from './gateway-csrf.service';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly user = signal<IdClaims | null>(null);
+  private readonly checked = signal(false);
+
+  /** True once the first `GET /session` has answered (signed in or not), so pages don't flash the signed-out view. */
+  readonly sessionChecked = this.checked.asReadonly();
 
   readonly isLoggedIn = computed(() => this.user() !== null);
   readonly isOwner = computed(() => this.user()?.roles.includes('OWNER') ?? false);
@@ -37,6 +41,8 @@ export class AuthService {
       this.user.set(jwt ? decodeIdToken(jwt) : null);
     } catch {
       this.user.set(null);
+    } finally {
+      this.checked.set(true);
     }
   }
 

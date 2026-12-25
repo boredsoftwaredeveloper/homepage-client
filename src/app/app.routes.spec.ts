@@ -1,5 +1,14 @@
 import { UrlSegment } from '@angular/router';
-import { homeMatcher } from './app.routes';
+import { homeMatcher, routes } from './app.routes';
+
+describe('routes', () => {
+  it('opens Hisab Barabar as a child of the Applications page, so it is a popup over that page', () => {
+    const apps = routes.find((route) => route.path === 'apps');
+
+    expect(apps?.children?.map((child) => child.path)).toEqual(['hisab-barabar']);
+    expect(routes.some((route) => route.path === 'apps/hisab-barabar')).toBeFalse();
+  });
+});
 
 describe('homeMatcher', () => {
   const match = (...paths: string[]) => homeMatcher(paths.map((path) => new UrlSegment(path, {})), null as never, null as never);

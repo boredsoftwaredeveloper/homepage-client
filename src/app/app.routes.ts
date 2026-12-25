@@ -31,6 +31,18 @@ export const routes: Routes = [
       import('./pages/verify-email/verify-email.component').then((m) => m.VerifyEmailComponent),
   },
   {
+    path: 'apps',
+    loadComponent: () => import('./pages/apps/apps-page.component').then((m) => m.AppsPageComponent),
+    children: [
+      {
+        // Opens as a popup over the Applications page, which stays behind it.
+        path: 'hisab-barabar',
+        loadComponent: () =>
+          import('./pages/expenses/expenses-page.component').then((m) => m.ExpensesPageComponent),
+      },
+    ],
+  },
+  {
     path: '**',
     redirectTo: '',
   },

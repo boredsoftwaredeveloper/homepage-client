@@ -1,0 +1,32 @@
+<div class="page-container">
+  <app-header />
+
+  <main>
+    <h1 class="title">Applications</h1>
+    <p class="intro">Small things built for fun. More will show up here.</p>
+
+    <ul class="grid">
+      @for (app of apps; track app.slug) {
+        <li>
+          @if (app.status === 'live' && app.route) {
+            <a class="card live" [routerLink]="app.route">
+              <span class="material-icons-outlined icon" aria-hidden="true">{{ app.icon }}</span>
+              <span class="name">{{ app.name }}</span>
+              <span class="tagline">{{ app.tagline }}</span>
+              <span class="open">Open <span class="material-icons-outlined" aria-hidden="true">arrow_forward</span></span>
+            </a>
+          } @else {
+            <div class="card soon" aria-disabled="true">
+              <span class="material-icons-outlined icon" aria-hidden="true">{{ app.icon }}</span>
+              <span class="name">{{ app.name }}</span>
+              <span class="tagline">{{ app.tagline }}</span>
+              <span class="pill">Coming soon</span>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </main>
+</div>
+
+<router-outlet />

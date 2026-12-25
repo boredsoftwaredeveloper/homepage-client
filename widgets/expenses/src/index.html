@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Dev harness only: the portal page supplies the font; the widget falls back to system fonts without it. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <meta charset="utf-8" />
+  <title>Hisab Barabar (dev harness)</title>
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* Stand-in for the real host page. None of this ships with the widget. */
+    /* The portal's design tokens (copied from homepage-client styles.scss): the widget inherits these at runtime. */
+    :root { --color-primary:#6366f1; --color-bg:#f8fafc; --color-surface:#fff; --color-text:#1e293b; --color-subtext:#64748b; --color-border:#e2e8f0; --color-surface-alt:#f1f5f9; --color-muted:#94a3b8; --font-sans:'Inter',sans-serif; --radius-md:8px; --shadow-md:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1); }
+    :root.dark { --color-bg:#0f172a; --color-surface:#1e293b; --color-text:#f1f5f9; --color-subtext:#94a3b8; --color-border:#334155; --color-surface-alt:#334155; --color-muted:#64748b; --shadow-md:0 4px 6px -1px rgba(0,0,0,.4),0 2px 4px -2px rgba(0,0,0,.3); }
+    body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: var(--color-bg); color: var(--color-text); transition: background .15s; }
+    .portal-bar { flex-wrap: wrap; background: var(--color-surface); border-bottom: 1px solid var(--color-border); color: var(--color-text); padding: 10px 18px; display: flex; gap: 14px; align-items: center; font: 500 14px 'Inter', system-ui, sans-serif; }
+    .portal-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
+    .portal-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--color-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+    .portal-icon-btn { width: 36px; height: 36px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+    .portal-icon-btn svg { width: 20px; height: 20px; }
+    .portal-bar button { padding: 6px 14px; border-radius: 10px; cursor: pointer; font: inherit; background: var(--color-surface-alt); color: var(--color-text); border: 1px solid var(--color-border); }
+    .portal-body { margin: 0; }
+    .portal-note { font: 400 12px 'Inter', system-ui, sans-serif; opacity: .7; margin-left: auto; }
+    .portal-spacer { flex: 1; }
+    /* Hostile global rules, to prove the widget isolates itself from them. */
+    button { text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="portal-bar">
+    <span class="portal-brand"><span class="portal-mark" aria-hidden="true">B</span>Hisab Barabar</span>
+    <button id="theme" class="portal-icon-btn" type="button" aria-label="Theme: auto" title="Theme: auto"></button>
+    <span class="portal-note">Dev harness: tokens come from the backend's /dev/token endpoint. Use ?as=name@example.com to sign in as someone else.</span>
+  </div>
+  <div class="portal-body">
+    <split-expenses id="widget" api-base-url="/api/v1/expenses" default-currency="USD" theme="auto"></split-expenses>
+  </div>
+
+  <script>
+    // This is what a real host page does: it owns authentication and hands the widget a token source.
+    const params = new URLSearchParams(location.search);
+    let email = params.get('as') || 'alice@example.com';
+    customElements.whenDefined('split-expenses').then(() => {
+      const el = document.getElementById('widget');
+      el.tokenProvider = async () => {
+        const r = await fetch('/dev/token?email=' + encodeURIComponent(email));
+        return (await r.json()).token;
+      };
+      // Theme: the portal decides; "auto" follows the OS. Remembered across reloads in this dev harness only.
+      const modes = ['auto', 'light', 'dark'];
+      let mode = modes.includes(params.get('theme')) ? params.get('theme') : 'auto';
+      const themeBtn = document.getElementById('theme');
+      const svg = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+      const ICONS = {
+        auto: svg('<circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" />'),
+        light: svg('<circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />'),
+        dark: svg('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />'),
+      };
+      const applyTheme = () => {
+        el.setAttribute('theme', mode);
+        const dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        themeBtn.innerHTML = ICONS[mode];
+        themeBtn.setAttribute('aria-label', 'Theme: ' + mode);
+        themeBtn.title = 'Theme: ' + mode + ' (click to change)';
+      };
+      themeBtn.addEventListener('click', () => { mode = modes[(modes.indexOf(mode) + 1) % modes.length]; applyTheme(); });
+      applyTheme();
+      el.addEventListener('authError', () => console.warn('Widget reported an expired session'));
+    });
+  </script>
+</body>
+</html>

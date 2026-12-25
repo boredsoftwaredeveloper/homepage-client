@@ -225,6 +225,11 @@ ul, ol { list-style: none; }
   color: var(--color-text);
 }
 
+/* The page behind an open popup (a native dialog) does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 @keyframes fadeIn {
   to { opacity: 1; }
 }
