@@ -184,7 +184,7 @@ export class ExpenseForm implements OnInit {
       return { user, included: row.included, value: row.value };
     });
     const included = base.filter((r) => r.included);
-    const num = (v: string) => (Number.isFinite(parseFloat(v)) ? Math.max(0, parseFloat(v)) : 0);
+    const num = (v: string) => (Number.isFinite(Number.parseFloat(v)) ? Math.max(0, Number.parseFloat(v)) : 0);
 
     let minor: number[];
     switch (this.splitType()) {
@@ -209,7 +209,7 @@ export class ExpenseForm implements OnInit {
     if (!this.description().trim()) return 'Add a description.';
     if (this.totalMinor() <= 0) return 'Enter an amount greater than zero.';
     if (included.length === 0) return 'Choose at least one person to split with.';
-    const num = (v: string) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0);
+    const num = (v: string) => (Number.isFinite(Number.parseFloat(v)) ? Number.parseFloat(v) : 0);
     switch (this.splitType()) {
       case 'EXACT': {
         const diff = this.totalMinor() - included.reduce((s, r) => s + toMinor(num(r.value), this.digits()), 0);
@@ -275,7 +275,7 @@ export class ExpenseForm implements OnInit {
         date: this.date(),
         splits: this.rows()
           .filter((r) => r.included)
-          .map((r) => ({ email: r.user.email, value: equal ? null : Math.round((parseFloat(r.value) || 0) * 1e4) / 1e4 })),
+          .map((r) => ({ email: r.user.email, value: equal ? null : Math.round((Number.parseFloat(r.value) || 0) * 1e4) / 1e4 })),
     };
     const existing = this.expense();
     (existing ? this.api.updateExpense(this.group().id, existing.id, body) : this.api.createExpense(this.group().id, body))

@@ -30,7 +30,7 @@ import { errorMessage } from './util';
   // exposed as --sw-* custom properties, which do cross the boundary, so the host can still theme the widget.
   encapsulation: ViewEncapsulation.ShadowDom,
   template: `
-    <div class="sw-root" [attr.data-theme]="theme.resolved()">
+    <div class="sw-root" [attr.data-theme]="themes.resolved()">
       @if (!ctx.ready()) {
         <p class="sw-muted sw-pad" role="status">Waiting for you to sign in…</p>
       } @else if (ctx.me()) {
@@ -92,13 +92,13 @@ export class Widget {
   readonly ctx = inject(HostContext);
   readonly nav = inject(Nav);
   private readonly api = inject(Api);
-  readonly theme = inject(Theme);
+  readonly themes = inject(Theme);
 
   readonly apiBaseUrl = input('/api');
   readonly token = input<string | null>(null);
   readonly tokenProvider = input<TokenProvider | null>(null);
   readonly defaultCurrency = input('USD');
-  readonly themeAttr = input<'light' | 'dark' | 'auto'>('auto', { alias: 'theme' });
+  readonly theme = input<'light' | 'dark' | 'auto'>('auto');
   readonly authError = output<void>();
 
   readonly meError = signal<string | null>(null);
@@ -117,7 +117,7 @@ export class Widget {
       this.ctx.staticToken.set(this.token());
       this.ctx.provider.set(this.tokenProvider());
       this.ctx.defaultCurrency.set(this.defaultCurrency());
-      this.theme.fromHost.set(this.themeAttr());
+      this.themes.fromHost.set(this.theme());
     });
 
     // Once we have a way to authenticate, ask the backend who we are.

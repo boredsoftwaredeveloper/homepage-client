@@ -18,13 +18,20 @@ import {
   UpdateMeRequest,
 } from './models';
 
+/** Strips trailing slashes without a backtracking regex. */
+function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
+}
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
   private readonly ctx = inject(HostContext);
 
   private url(path: string): string {
-    return this.ctx.apiBaseUrl().replace(/\/+$/, '') + path;
+    return trimTrailingSlashes(this.ctx.apiBaseUrl()) + path;
   }
 
   me(): Observable<Me> {
