@@ -8,6 +8,9 @@
 
   <div class="header-actions">
     <nav class="nav-links">
+      @if (expensesEnabled) {
+        <a routerLink="/apps/barabar" class="nav-link"><i class="material-icons-outlined">payments</i> Barabar</a>
+      }
       @for (link of navLinks; track link.label) {
         <a [href]="link.href" target="_blank" class="nav-link">
           <i [class]="link.iconClass"></i> {{ link.label }}

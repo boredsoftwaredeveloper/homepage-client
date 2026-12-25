@@ -28,6 +28,11 @@ export const routes: Routes = [
       import('./pages/verify-email/verify-email.component').then((m) => m.VerifyEmailComponent),
   },
   {
+    path: 'apps/barabar',
+    loadComponent: () =>
+      import('./pages/expenses/expenses-page.component').then((m) => m.ExpensesPageComponent),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

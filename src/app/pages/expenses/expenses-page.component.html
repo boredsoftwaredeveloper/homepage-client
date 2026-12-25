@@ -1,0 +1,26 @@
+<div class="page-container">
+  <app-header />
+
+  <main class="expenses-main">
+    @switch (state()) {
+      @case ('off') {
+        <section class="notice">
+          <h1>Barabar</h1>
+          <p>Split expenses with friends. It isn't open yet.</p>
+        </section>
+      }
+      @case ('loading') {
+        <p class="notice" role="status">Loading Barabar…</p>
+      }
+      @case ('failed') {
+        <section class="notice" role="alert">
+          <p>Barabar couldn't be loaded.</p>
+          <button type="button" class="retry" (click)="load()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <split-expenses [attr.api-base-url]="apiBase" default-currency="INR" theme="auto" [tokenProvider]="tokenProvider"></split-expenses>
+      }
+    }
+  </main>
+</div>
