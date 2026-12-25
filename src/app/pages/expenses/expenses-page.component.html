@@ -12,6 +12,7 @@
       <split-expenses
         [attr.api-base-url]="apiBase"
         [attr.auth-mode]="m"
+        [attr.signed-in]="auth.isLoggedIn()"
         default-currency="INR"
         theme="auto"
         (signInRequested)="signIn()"
