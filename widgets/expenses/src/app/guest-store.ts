@@ -20,7 +20,7 @@ import {
   UpdateMeRequest,
   UserDto,
 } from './models';
-import { EMAIL_RE, currencyDigits, todayIso } from './util';
+import { EMAIL_RE, todayIso } from './util';
 
 /**
  * The expense splitter for someone who is not signed in. It is the same ledger as the server's (same split rules, same
@@ -86,6 +86,7 @@ function fail(status: number, error: string, message: string): never {
 const bad = (message: string): never => fail(400, 'invalid_request', message);
 const notFound = (message: string): never => fail(404, 'not_found', message);
 const forbidden = (message: string): never => fail(403, 'forbidden', message);
+const GROUP_MISSING = 'That group doesn’t exist.';
 
 function freshState(): GuestState {
   return {
@@ -100,11 +101,10 @@ function freshState(): GuestState {
 
 function digitsOf(currency: string): number {
   try {
-    new Intl.NumberFormat('en', { style: 'currency', currency });
+    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
   } catch {
-    bad(`Unknown currency: ${currency}`);
+    return bad(`Unknown currency: ${currency}`);
   }
-  return currencyDigits(currency);
 }
 
 /** Decimal amount to minor units, rejecting more precision than the currency has. */
@@ -199,7 +199,7 @@ function partitionIntoZeroSumGroups(people: [number, number][]): [number, number
     dp[mask] = best + (sum[mask] === 0 ? 1 : 0);
     last[mask] = bestPerson;
   }
-  const order: number[] = new Array(n);
+  const order = Array.from<number>({ length: n });
   let mask = full;
   for (let pos = n - 1; pos >= 0; pos--) {
     order[pos] = last[mask];
@@ -508,15 +508,10 @@ export class GuestStore {
   friends(): Observable<Friend[]> {
     return this.run(() => {
       const people = new Map<number, { friend: Friend; minorByCurrency: Map<string, number> }>();
-      for (const group of this.state.groups) {
-        if (!group.memberIds.includes(ME_ID)) continue;
+      for (const group of this.state.groups.filter((g) => g.memberIds.includes(ME_ID))) {
         const transfers = pairwise(this.edges(group));
         for (const otherId of group.memberIds.filter((id) => id !== ME_ID)) {
-          let net = 0; // minor units, positive: they owe me
-          for (const t of transfers) {
-            if (t.from === otherId && t.to === ME_ID) net += t.amountMinor;
-            if (t.from === ME_ID && t.to === otherId) net -= t.amountMinor;
-          }
+          const net = this.netWith(transfers, otherId);
           const entry = people.get(otherId) ?? {
             friend: { user: this.user(otherId), balances: [], groups: [] } as Friend,
             minorByCurrency: new Map<string, number>(),
@@ -538,54 +533,65 @@ export class GuestStore {
     });
   }
 
+  /** What `otherId` owes the guest, in minor units, from a group's netted debts. Negative: the guest owes them. */
+  private netWith(transfers: { from: number; to: number; amountMinor: number }[], otherId: number): number {
+    let net = 0;
+    for (const t of transfers) {
+      if (t.from === otherId && t.to === ME_ID) net += t.amountMinor;
+      else if (t.from === ME_ID && t.to === otherId) net -= t.amountMinor;
+    }
+    return net;
+  }
+
   activity(limit = 100): Observable<Activity[]> {
     return this.run(() => {
       const mine = new Map(this.state.groups.filter((g) => g.memberIds.includes(ME_ID)).map((g) => [g.id, g]));
-      const items: Activity[] = [];
-      for (const e of this.state.expenses) {
-        const group = mine.get(e.groupId);
-        if (!group) continue;
-        const mySplit = e.splits.find((s) => s.userId === ME_ID)?.owedMinor;
-        const involved = e.paidById === ME_ID || mySplit !== undefined;
-        items.push({
-          type: 'EXPENSE',
-          id: e.id,
-          groupId: group.id,
-          groupName: group.name,
-          currency: group.currency,
-          description: e.description,
-          amount: fromMinor(e.amountMinor, group.currency),
-          actor: this.user(e.createdById),
-          paidBy: this.user(e.paidById),
-          to: null,
-          date: e.date,
-          createdAt: e.createdAt,
-          myPosition: involved ? fromMinor((e.paidById === ME_ID ? e.amountMinor : 0) - (mySplit ?? 0), group.currency) : null,
-        });
-      }
-      for (const s of this.state.settlements) {
-        const group = mine.get(s.groupId);
-        if (!group) continue;
-        items.push({
-          type: 'PAYMENT',
-          id: s.id,
-          groupId: group.id,
-          groupName: group.name,
-          currency: group.currency,
-          description: null,
-          amount: fromMinor(s.amountMinor, group.currency),
-          actor: this.user(s.createdById),
-          paidBy: this.user(s.fromId),
-          to: this.user(s.toId),
-          date: s.date,
-          createdAt: s.createdAt,
-          myPosition: null,
-        });
-      }
+      const items: Activity[] = [
+        ...this.state.expenses.filter((e) => mine.has(e.groupId)).map((e) => this.expenseActivity(e, mine.get(e.groupId)!)),
+        ...this.state.settlements.filter((s) => mine.has(s.groupId)).map((s) => this.paymentActivity(s, mine.get(s.groupId)!)),
+      ];
       return items
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
         .slice(0, limit);
     });
+  }
+
+  private expenseActivity(e: GuestExpense, group: GuestGroup): Activity {
+    const mySplit = e.splits.find((s) => s.userId === ME_ID)?.owedMinor;
+    const involved = e.paidById === ME_ID || mySplit !== undefined;
+    return {
+      type: 'EXPENSE',
+      id: e.id,
+      groupId: group.id,
+      groupName: group.name,
+      currency: group.currency,
+      description: e.description,
+      amount: fromMinor(e.amountMinor, group.currency),
+      actor: this.user(e.createdById),
+      paidBy: this.user(e.paidById),
+      to: null,
+      date: e.date,
+      createdAt: e.createdAt,
+      myPosition: involved ? fromMinor((e.paidById === ME_ID ? e.amountMinor : 0) - (mySplit ?? 0), group.currency) : null,
+    };
+  }
+
+  private paymentActivity(s: GuestSettlement, group: GuestGroup): Activity {
+    return {
+      type: 'PAYMENT',
+      id: s.id,
+      groupId: group.id,
+      groupName: group.name,
+      currency: group.currency,
+      description: null,
+      amount: fromMinor(s.amountMinor, group.currency),
+      actor: this.user(s.createdById),
+      paidBy: this.user(s.fromId),
+      to: this.user(s.toId),
+      date: s.date,
+      createdAt: s.createdAt,
+      myPosition: null,
+    };
   }
 
   // ---- internals ---------------------------------------------------------------------------------------------------
@@ -629,7 +635,7 @@ export class GuestStore {
 
   private requireGroup(id: number): GuestGroup {
     const group = this.state.groups.find((g) => g.id === id && g.memberIds.includes(ME_ID));
-    return group ?? notFound('That group doesn’t exist.');
+    return group ?? notFound(GROUP_MISSING);
   }
 
   private requireExpense(groupId: number, expenseId: number): GuestExpense {

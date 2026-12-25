@@ -32,9 +32,9 @@ describe('AppsPageComponent', () => {
     const soon = Array.from(el().querySelectorAll('.card.soon'));
 
     expect(soon.length).toBeGreaterThanOrEqual(2);
-    soon.forEach((card) => {
+    for (const card of soon) {
       expect(card.tagName).toBe('DIV');
       expect(card.textContent).toContain('Coming soon');
-    });
+    }
   });
 });

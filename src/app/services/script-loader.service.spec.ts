@@ -12,7 +12,9 @@ describe('ScriptLoaderService', () => {
     loader = TestBed.inject(ScriptLoaderService);
   });
 
-  afterEach(() => document.head.querySelectorAll('script[src^="/test-"]').forEach((s) => s.remove()));
+  afterEach(() => {
+    for (const s of Array.from(document.head.querySelectorAll('script[src^="/test-"]'))) s.remove();
+  });
 
   it('adds the script once and resolves when it loads, however many times it is asked', async () => {
     const first = loader.load('/test-a.js');

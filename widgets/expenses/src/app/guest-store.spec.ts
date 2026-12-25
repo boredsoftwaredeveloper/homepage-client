@@ -74,7 +74,7 @@ describe('GuestStore', () => {
     const e = val(store.createExpense(groupId, expense({ amount: 100 })));
     const owed = e.splits.map((s) => s.owed);
     expect(owed.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 10);
-    expect([...owed].sort()).toEqual([33.33, 33.33, 33.34]);
+    expect([...owed].sort((a, b) => a - b)).toEqual([33.33, 33.33, 33.34]);
   });
 
   it('supports exact, percent and shares splits', () => {

@@ -8,7 +8,7 @@
         <button type="button" class="retry" (click)="load()">Try again</button>
       </section>
     } @else if (script() === 'loading' || mode() === null) {
-      <p class="notice" role="status">Loading Barabar…</p>
+      <output class="notice">Loading Barabar…</output>
     } @else {
       <!-- A new element per mode, so signing in or out starts the widget fresh. -->
       @for (m of [mode()]; track m) {
