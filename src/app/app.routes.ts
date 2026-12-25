@@ -1,14 +1,17 @@
 import { Routes, UrlMatcher, UrlSegment } from '@angular/router';
 
 /**
- * One route for `/`, `/login` and `/register`: the homepage, with the sign-in / create-account popup open on the last
- * two. A single route means the page behind the popup is not rebuilt when the user switches between them.
+ * One route for `/`, `/login`, `/register`, `/forgot-password` and `/reset-password`: the homepage, with the account
+ * popup open on all but the first. A single route means the page behind the popup is not rebuilt when the user moves
+ * between them.
  */
+const POPUP_PATHS = ['login', 'register', 'forgot-password', 'reset-password'];
+
 export const homeMatcher: UrlMatcher = (segments: UrlSegment[]) => {
   if (segments.length === 0) {
     return { consumed: [] };
   }
-  if (segments.length === 1 && (segments[0].path === 'login' || segments[0].path === 'register')) {
+  if (segments.length === 1 && POPUP_PATHS.includes(segments[0].path)) {
     return { consumed: segments, posParams: { dialog: segments[0] } };
   }
   return null;

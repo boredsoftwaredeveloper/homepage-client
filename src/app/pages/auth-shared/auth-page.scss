@@ -111,6 +111,18 @@
   color: #ef4444;
 }
 
+.field-link {
+  align-self: flex-end;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .notice {
   display: flex;
   align-items: flex-start;

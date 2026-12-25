@@ -41,6 +41,12 @@ describe('LoginComponent', () => {
     expect(el.querySelectorAll('app-social-buttons a.oauth-btn').length).toBe(2);
   });
 
+  it('links to the password reset popup from under the password field', () => {
+    const el: HTMLElement = create({}).nativeElement;
+
+    expect(el.querySelector('.form-field a.field-link')?.getAttribute('href')).toBe('/forgot-password');
+  });
+
   it('disables submit until the token is loaded and offers a retry if it cannot be', () => {
     const el: HTMLElement = create({}, () => throwError(() => new Error('down'))).nativeElement;
 
