@@ -40,6 +40,24 @@ describe('HeaderComponent', () => {
     expect(logo.getAttribute('target')).toBeNull();
   });
 
+  it('the menu button opens and closes the links, and picking a link closes it', () => {
+    fixture.detectChanges();
+    const nav = el().querySelector('.nav-links')!;
+    const toggle = el().querySelector<HTMLButtonElement>('.menu-toggle')!;
+
+    expect(nav.classList).not.toContain('open');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(nav.classList).toContain('open');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    el().querySelector<HTMLAnchorElement>('.nav-link')!.click();
+    fixture.detectChanges();
+    expect(nav.classList).not.toContain('open');
+  });
+
   it('signed in: shows the email and logs out', () => {
     email.set('owner@example.com');
     fixture.detectChanges();

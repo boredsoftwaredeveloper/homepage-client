@@ -7,15 +7,19 @@
   </a>
 
   <div class="header-actions">
-    <nav class="nav-links">
-      <a routerLink="/apps" class="nav-link"><i class="material-icons-outlined">apps</i> Applications</a>
+    <nav id="site-nav" class="nav-links" [class.open]="menuOpen()" aria-label="Site">
+      <a routerLink="/apps" class="nav-link" (click)="closeMenu()"><i class="material-icons-outlined">apps</i> Applications</a>
       @for (link of navLinks; track link.label) {
-        <a [href]="link.href" target="_blank" class="nav-link">
+        <a [href]="link.href" target="_blank" class="nav-link" (click)="closeMenu()">
           <i [class]="link.iconClass"></i> {{ link.label }}
         </a>
       }
     </nav>
     <div class="divider"></div>
+    <button type="button" class="menu-toggle" aria-controls="site-nav" [attr.aria-expanded]="menuOpen()"
+            [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'" (click)="toggleMenu()">
+      <span class="material-icons-outlined">{{ menuOpen() ? 'close' : 'menu' }}</span>
+    </button>
     <button (click)="theme.toggle()" aria-label="Toggle Dark Mode" class="theme-toggle">
       @if (theme.isDark()) {
         <span class="material-icons-outlined icon-light">light_mode</span>
