@@ -3,6 +3,11 @@
  * money as integers in minor units (`*Minor`), percent in basis points, PUT only, keyset-paged lists.
  */
 
+/** The text lengths the contract allows. */
+export const MAX_NAME_LENGTH = 60;
+export const MAX_DESCRIPTION_LENGTH = 100;
+export const MAX_EMAIL_LENGTH = 254;
+
 export type SplitType = 'EQUAL' | 'EXACT' | 'PERCENT' | 'SHARES';
 
 /** The owner's ledger preferences. Never account identity. */
