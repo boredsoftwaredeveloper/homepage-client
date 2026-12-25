@@ -8,7 +8,7 @@ import { GroupList } from './group-list';
 import { Home } from './home';
 import { Profile } from './profile';
 import { Theme } from './theme';
-import { HostContext, TokenProvider } from './host-context';
+import { AuthMode, HostContext, TokenProvider } from './host-context';
 import { Nav, Tab } from './nav';
 import { errorMessage } from './util';
 
@@ -17,6 +17,10 @@ import { errorMessage } from './util';
  *
  *   api-base-url      Where the backend lives, e.g. "/services/splits/api". Default "/api".
  *   token             A bearer token (simple case).
+ *   auth-mode         "token" (default: the host hands over a bearer token), "cookie" (the host and the API share a session
+ *                     cookie, as behind the portal's gateway) or "guest" (not signed in: data lives in this browser tab only
+ *                     and is gone when the session ends).
+ *   (signInRequested) DOM event fired by the guest-mode banner's "Sign in" button, so the host can open its sign-in.
  *   tokenProvider     Property only. () => string | Promise<string>. Preferred: called per request, so refreshes just work.
  *   default-currency  ISO code pre-selected for new groups. Default "USD".
  *   theme             "light", "dark" or "auto" (follow the OS). Default "auto". A person's own choice in Profile wins.
@@ -53,6 +57,12 @@ import { errorMessage } from './util';
           </nav>
 
           <main class="sw-main">
+            @if (ctx.mode() === 'guest') {
+              <p class="sw-guest-note" role="note">
+                You're using Barabar as a guest. What you add stays in this browser tab and is erased when the session ends.
+                <button type="button" class="sw-link" (click)="signInRequested.emit()">Sign in</button> to keep it.
+              </p>
+            }
             @switch (nav.tab()) {
               @case ('home') { <sw-home /> }
               @case ('activity') { <sw-activity /> }
@@ -99,7 +109,9 @@ export class Widget {
   readonly tokenProvider = input<TokenProvider | null>(null);
   readonly defaultCurrency = input('USD');
   readonly theme = input<'light' | 'dark' | 'auto'>('auto');
+  readonly authMode = input<AuthMode>('token');
   readonly authError = output<void>();
+  readonly signInRequested = output<void>();
 
   readonly meError = signal<string | null>(null);
 
@@ -117,6 +129,7 @@ export class Widget {
       this.ctx.staticToken.set(this.token());
       this.ctx.provider.set(this.tokenProvider());
       this.ctx.defaultCurrency.set(this.defaultCurrency());
+      this.ctx.mode.set(this.authMode());
       this.themes.fromHost.set(this.theme());
     });
 

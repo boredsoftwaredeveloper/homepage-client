@@ -287,6 +287,7 @@
   .sw-split-share { min-width: 5.5rem; text-align: right; }
 
   // ---- Messages ---------------------------------------------------------------
+  .sw-guest-note { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--sw-line); border-radius: var(--sw-radius); background: var(--sw-paper); color: var(--sw-muted); font-size: 0.85rem; }
   .sw-alert { padding: 10px 12px; border-radius: var(--sw-radius); background: var(--sw-owe-wash); color: var(--sw-owe); border: 1px solid var(--sw-alert-line); margin-bottom: 14px; }
   .sw-empty { padding: 40px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; border-radius: 15px; background: var(--sw-paper); box-shadow: var(--sw-shadow); }
   .sw-empty-tight { padding: 18px 8px; }
