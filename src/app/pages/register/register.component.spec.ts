@@ -28,6 +28,10 @@ describe('RegisterComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('a.back-link, main.auth-page')).toBeNull();
   });
 
+  it('offers Google and GitHub next to the email form', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-social-buttons a.oauth-btn').length).toBe(2);
+  });
+
   it('does not call the server while the form is invalid', () => {
     fill('not-an-email', 'short');
 

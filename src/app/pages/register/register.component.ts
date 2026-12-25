@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AccountApiService } from '../../services/account-api.service';
 import { accountErrorMessage } from '../../utils/account-error';
+import { SocialButtonsComponent } from '../auth-shared/social-buttons.component';
 import {
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SocialButtonsComponent],
   templateUrl: './register.component.html',
   styleUrl: '../auth-shared/auth-page.scss',
 })
