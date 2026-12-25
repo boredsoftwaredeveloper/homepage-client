@@ -32,6 +32,14 @@ describe('HeaderComponent', () => {
     expect(el().querySelector('app-login-dialog')).toBeNull();
   });
 
+  it('the logo goes to the main page in the same tab', () => {
+    fixture.detectChanges();
+
+    const logo = el().querySelector('.logo')!;
+    expect(logo.getAttribute('href')).toBe('/');
+    expect(logo.getAttribute('target')).toBeNull();
+  });
+
   it('signed in: shows the email and logs out', () => {
     email.set('owner@example.com');
     fixture.detectChanges();
