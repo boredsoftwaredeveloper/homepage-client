@@ -29,6 +29,7 @@ describe('AuthDialogComponent', () => {
     expect(el(fixture).querySelector('app-register')).toBeNull();
     expect(el(fixture).textContent).toContain("Oh, it's you again.");
     expect(el(fixture).querySelector('.tab.active')?.textContent).toContain('Sign in');
+    expect(el(fixture).querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Sign in or create an account');
   });
 
   it('shows the create-account form on the other tab, in the same popup', () => {
@@ -37,6 +38,23 @@ describe('AuthDialogComponent', () => {
     expect(el(fixture).querySelector('app-register')).toBeTruthy();
     expect(el(fixture).querySelector('app-login')).toBeNull();
     expect(el(fixture).querySelector('.tab.active')?.textContent).toContain('Create account');
+  });
+
+  it('shows the forgot-password form in the same popup, without the tabs', () => {
+    const fixture = create('forgot-password');
+
+    expect(el(fixture).querySelector('app-forgot-password')).toBeTruthy();
+    expect(el(fixture).querySelector('app-login, app-register')).toBeNull();
+    expect(el(fixture).querySelector('nav.tabs')).toBeNull();
+    expect(el(fixture).querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Reset your password');
+  });
+
+  it('shows the reset-password form in the same popup, without the tabs', () => {
+    const fixture = create('reset-password');
+
+    expect(el(fixture).querySelector('app-reset-password')).toBeTruthy();
+    expect(el(fixture).querySelector('app-login, app-register')).toBeNull();
+    expect(el(fixture).querySelector('nav.tabs')).toBeNull();
   });
 
   it('switches tabs with plain links, so the page behind is not reloaded', () => {

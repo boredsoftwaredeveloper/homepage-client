@@ -52,6 +52,21 @@ describe('AccountApiService', () => {
     resend.flush(null, { status: 202, statusText: 'Accepted' });
   });
 
+  it('posts forgot-password and reset-password to their endpoints', () => {
+    service.forgotPassword('a@b.co').subscribe();
+    http.expectOne(`${api}/csrf`).flush(csrf);
+    const forgot = http.expectOne(`${api}/forgot-password`);
+    expect(forgot.request.method).toBe('POST');
+    expect(forgot.request.body).toEqual({ email: 'a@b.co' });
+    forgot.flush(null, { status: 202, statusText: 'Accepted' });
+
+    service.resetPassword('raw-token', 'a-long-enough-password').subscribe();
+    const reset = http.expectOne(`${api}/reset-password`);
+    expect(reset.request.headers.get('X-XSRF-TOKEN')).toBe('tok-1');
+    expect(reset.request.body).toEqual({ token: 'raw-token', password: 'a-long-enough-password' });
+    reset.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('refreshes the token and retries once when the call is rejected with 403', () => {
     let done = false;
     service.register('a@b.co', 'a-long-enough-password').subscribe(() => (done = true));

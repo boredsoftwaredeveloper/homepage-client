@@ -57,6 +57,7 @@
           placeholder="password123... jk please don't"
           required
         />
+        <a class="field-link" routerLink="/forgot-password">Forgot your secret phrase?</a>
       </div>
       @if (csrf(); as token) {
         <input type="hidden" [attr.name]="token.parameterName" [value]="token.token" />

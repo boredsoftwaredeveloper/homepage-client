@@ -4,13 +4,15 @@ import { Observable, catchError, shareReplay, switchMap, throwError } from 'rxjs
 import { environment } from '../../environments/environment';
 import {
   CsrfToken,
+  ForgotPasswordRequest,
   RegisterRequest,
   ResendVerificationRequest,
+  ResetPasswordRequest,
   VerifyEmailRequest,
 } from '../models/account.model';
 
 /**
- * Client for the auth-service account API (sign-up and email verification).
+ * Client for the auth-service account API (sign-up, email verification and password reset).
  *
  * State-changing calls need the CSRF token: it is fetched once from `GET /api/csrf` (the matching HttpOnly cookie is
  * set by the browser) and sent back in the header the server names. The token is kept in memory only. If a call is
@@ -56,6 +58,18 @@ export class AccountApiService {
   resendVerification(email: string): Observable<void> {
     const body: ResendVerificationRequest = { email };
     return this.post('/verify-email/resend', body);
+  }
+
+  /** Mails a one-time reset link to an account; the answer is the same for every address. */
+  forgotPassword(email: string): Observable<void> {
+    const body: ForgotPasswordRequest = { email };
+    return this.post('/forgot-password', body);
+  }
+
+  /** Sets a new password with the token from the reset link. */
+  resetPassword(token: string, password: string): Observable<void> {
+    const body: ResetPasswordRequest = { token, password };
+    return this.post('/reset-password', body);
   }
 
   private post(path: string, body: object, retry = true): Observable<void> {
