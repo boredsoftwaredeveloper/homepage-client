@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import { CsrfToken } from '../../models/account.model';
 import { AccountApiService } from '../../services/account-api.service';
 import { ResendVerificationComponent } from '../auth-shared/resend-verification.component';
+import { SocialButtonsComponent } from '../auth-shared/social-buttons.component';
 
 /** Why the auth server sent the browser back here, from its `?error=` redirect. */
 export type LoginFailure = 'invalid' | 'unverified' | 'throttled' | 'sso';
@@ -20,7 +21,7 @@ export type LoginFailure = 'invalid' | 'unverified' | 'throttled' | 'sso';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [RouterLink, ResendVerificationComponent],
+  imports: [RouterLink, ResendVerificationComponent, SocialButtonsComponent],
   templateUrl: './login.component.html',
   styleUrl: '../auth-shared/auth-page.scss',
 })

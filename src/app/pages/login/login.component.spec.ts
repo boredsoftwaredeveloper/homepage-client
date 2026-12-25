@@ -35,6 +35,12 @@ describe('LoginComponent', () => {
     expect(hidden.value).toBe('tok-1');
   });
 
+  it('offers Google and GitHub next to the form', () => {
+    const el: HTMLElement = create({}).nativeElement;
+
+    expect(el.querySelectorAll('app-social-buttons a.oauth-btn').length).toBe(2);
+  });
+
   it('disables submit until the token is loaded and offers a retry if it cannot be', () => {
     const el: HTMLElement = create({}, () => throwError(() => new Error('down'))).nativeElement;
 

@@ -16,6 +16,8 @@
         <div class="notice notice-error" role="alert">{{ message }}</div>
       }
 
+      <app-social-buttons />
+
       <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="form-field">
           <label for="email">Email</label>
