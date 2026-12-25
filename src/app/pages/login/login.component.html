@@ -31,7 +31,7 @@
       </div>
     }
 
-    <form class="auth-form" method="post" [attr.action]="loginAction">
+    <form class="auth-form" method="post" [attr.action]="loginAction" (submit)="onSubmit()">
       <div class="form-field">
         <label for="username">Email</label>
         <input id="username" name="username" type="email" autocomplete="username" maxlength="320" required />
@@ -43,7 +43,15 @@
       @if (csrf(); as token) {
         <input type="hidden" [attr.name]="token.parameterName" [value]="token.token" />
       }
-      <button class="submit-btn" type="submit" [disabled]="!csrf()">Sign in</button>
+      <button class="submit-btn" type="submit" [disabled]="!csrf() || submitting()">
+        @if (submitting()) {
+          Signing in…
+        } @else if (!csrf() && !csrfFailed()) {
+          Connecting…
+        } @else {
+          Sign in
+        }
+      </button>
     </form>
 
     @if (failure() === 'unverified') {

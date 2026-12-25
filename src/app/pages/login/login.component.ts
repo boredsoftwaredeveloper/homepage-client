@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { CsrfToken } from '../../models/account.model';
@@ -32,6 +32,7 @@ export class LoginComponent implements OnInit {
   readonly csrf = signal<CsrfToken | null>(null);
   readonly csrfFailed = signal(false);
   readonly failure = signal<LoginFailure | null>(null);
+  readonly submitting = signal(false);
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -48,5 +49,18 @@ export class LoginComponent implements OnInit {
       next: (token) => this.csrf.set(token),
       error: () => this.csrfFailed.set(true),
     });
+  }
+
+  /** The browser is about to leave for the auth server; the sign-in takes a few seconds, so say so. */
+  onSubmit(): void {
+    this.submitting.set(true);
+  }
+
+  /** Back from the site restores this page from the back/forward cache; it must not stay stuck on "Signing in…". */
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      this.submitting.set(false);
+    }
   }
 }

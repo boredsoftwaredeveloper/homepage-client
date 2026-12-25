@@ -18,10 +18,6 @@ export class HeaderComponent {
   private readonly data = inject(PortfolioDataService);
   readonly navLinks: NavLink[] = this.data.getNavLinks();
 
-  login(): void {
-    this.auth.login();
-  }
-
   async logout(): Promise<void> {
     await this.auth.logout();
   }

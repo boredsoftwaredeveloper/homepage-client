@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
-import { BrowserNavigation } from './browser-navigation.service';
 import { environment } from '../../environments/environment';
 
 function jwt(claims: object): string {
@@ -15,12 +14,10 @@ describe('AuthService', () => {
   const ownerToken = jwt({ sub: 'u-1', email: 'owner@example.com', roles: ['OWNER', 'USER'] });
   let auth: AuthService;
   let http: HttpTestingController;
-  let navigation: jasmine.SpyObj<BrowserNavigation>;
 
   beforeEach(() => {
-    navigation = jasmine.createSpyObj<BrowserNavigation>('BrowserNavigation', ['assign']);
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: BrowserNavigation, useValue: navigation }],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     auth = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -55,6 +52,14 @@ describe('AuthService', () => {
     expect(auth.isOwner()).toBeFalse();
   });
 
+  it('is signed out, quietly, when the gateway answers 204 because nobody is signed in', async () => {
+    const loading = auth.loadSession();
+    http.expectOne(`${gateway}/session`).flush(null, { status: 204, statusText: 'No Content' });
+    await loading;
+
+    expect(auth.isLoggedIn()).toBeFalse();
+  });
+
   it('is signed out when the gateway answers 401 or garbage', async () => {
     let loading = auth.loadSession();
     http.expectOne(`${gateway}/session`).flush('', { status: 401, statusText: 'Unauthorized' });
@@ -75,12 +80,6 @@ describe('AuthService', () => {
     auth.sessionEnded();
 
     expect(auth.isLoggedIn()).toBeFalse();
-  });
-
-  it('leaves for the gateway to sign in, without a redirect parameter', () => {
-    auth.login();
-
-    expect(navigation.assign).toHaveBeenCalledOnceWith(`${gateway}/oauth2/authorization/bored`);
   });
 
   it('logs out with a top-level form post carrying the CSRF token', async () => {
