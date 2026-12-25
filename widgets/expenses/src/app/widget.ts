@@ -59,7 +59,7 @@ import { errorMessage } from './util';
           <main class="sw-main">
             @if (ctx.mode() === 'guest') {
               <p class="sw-guest-note" role="note">
-                You're using Barabar as a guest. What you add stays in this browser tab and is erased when the session ends.
+                You're using Hisab Barabar as a guest. What you add stays in this browser tab and is erased when the session ends.
                 <button type="button" class="sw-link" (click)="signInRequested.emit()">Sign in</button> to keep it.
               </p>
             }
