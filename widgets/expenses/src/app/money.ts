@@ -56,6 +56,16 @@ export function formatMinor(minor: number, code: string): string {
   return digits === 0 ? sign + padded : `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
 }
 
+/** Why `text` is not an amount in this currency, in words for the person typing it; null when it is one. */
+export function amountProblem(text: string, code: string): string | null {
+  if (parseMinor(text, code) !== null) return null;
+  const digits = currencyDigits(code);
+  const match = DECIMAL_RE.exec(text.trim());
+  if (!match || !(match[1] || match[2])) return `Use digits and a decimal point only, like ${formatMinor(1250, code)}.`;
+  if ((match[2] ?? '').length > digits) return digits === 0 ? `${code} amounts have no decimals.` : `${code} amounts have at most ${digits} decimals.`;
+  return 'That amount is too large.';
+}
+
 const PERCENT_RE = /^(\d*)(?:\.(\d{0,2}))?$/;
 
 /** "33.33" is 3333 basis points. Null when there are more than two decimals or the value is above 100. */

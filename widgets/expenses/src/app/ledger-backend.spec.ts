@@ -1,6 +1,6 @@
 import { Observable, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { Page } from './contract';
+import { Page } from './models';
 import { apiUrl, loadAll } from './ledger-backend';
 
 /** Three pages of two numbers each: the cursor of page n is "c<n>", the last page has none. */

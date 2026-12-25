@@ -2,10 +2,11 @@ import { Component, ViewEncapsulation, booleanAttribute, effect, inject, input, 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Api } from './api';
 import { Activity } from './activity';
-import { Friends } from './friends';
 import { GroupDetail } from './group-detail';
 import { GroupList } from './group-list';
+import { GuestCalculator } from './guest-calculator';
 import { Home } from './home';
+import { People } from './people';
 import { Profile } from './profile';
 import { Theme } from './theme';
 import { AuthMode, HostContext, TokenProvider } from './host-context';
@@ -29,7 +30,7 @@ import { errorMessage } from './util';
  */
 @Component({
   selector: 'sw-widget',
-  imports: [GroupList, GroupDetail, Home, Profile, Activity, Friends],
+  imports: [GroupList, GroupDetail, Home, Profile, Activity, People],
   styleUrl: './widget.scss',
   // Shadow DOM: the host page's CSS can't reach in, and ours can't leak out. Colour and font choices are
   // exposed as --sw-* custom properties, which do cross the boundary, so the host can still theme the widget.
@@ -47,7 +48,7 @@ import { errorMessage } from './util';
                   @switch (item.id) {
                     @case ('home') { <path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v10h13V10" /> }
                     @case ('activity') { <path d="M3 12h4l3-7 4 14 3-7h4" /> }
-                    @case ('friends') { <circle cx="10" cy="8.5" r="3.4" /><path d="M3.5 19.5c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5" /><path d="M19 8v6M16 11h6" /> }
+                    @case ('people') { <circle cx="10" cy="8.5" r="3.4" /><path d="M3.5 19.5c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5" /><path d="M19 8v6M16 11h6" /> }
                     @case ('groups') { <circle cx="9" cy="8.5" r="3.2" /><path d="M2.8 19.5c.4-3.3 3-5 6.2-5s5.8 1.7 6.2 5" /><circle cx="17" cy="9.5" r="2.4" /><path d="M16.5 14.6c2.6.1 4.3 1.6 4.7 4.4" /> }
                     @case ('profile') { <circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18.2c1.2-2.2 3.1-3.2 5.5-3.2s4.3 1 5.5 3.2" /> }
                   }
@@ -71,7 +72,7 @@ import { errorMessage } from './util';
             @switch (nav.tab()) {
               @case ('home') { <sw-home /> }
               @case ('activity') { <sw-activity /> }
-              @case ('friends') { <sw-friends /> }
+              @case ('people') { <sw-people /> }
               @case ('profile') { <sw-profile /> }
               @default {
                 <div class="sw-split">
@@ -107,6 +108,7 @@ export class Widget {
   readonly ctx = inject(HostContext);
   readonly nav = inject(Nav);
   private readonly api = inject(Api);
+  private readonly calculator = inject(GuestCalculator);
   readonly themes = inject(Theme);
 
   readonly apiBaseUrl = input('/api');
@@ -125,7 +127,7 @@ export class Widget {
     { id: 'home', label: 'Home' },
     { id: 'activity', label: 'Activity' },
     { id: 'groups', label: 'Groups' },
-    { id: 'friends', label: 'Friends' },
+    { id: 'people', label: 'People' },
     { id: 'profile', label: 'Profile' },
   ];
 
@@ -142,6 +144,11 @@ export class Widget {
     // Once we have a way to authenticate, ask the backend who we are.
     effect(() => {
       if (this.ctx.ready()) untracked(() => this.loadMe());
+    });
+
+    // A guest's numbers come from the calculators, which can be cold: wake them as soon as the widget is up.
+    effect(() => {
+      if (this.ctx.ready() && this.ctx.mode() === 'guest') untracked(() => this.calculator.warm());
     });
 
     this.ctx.authError.pipe(takeUntilDestroyed()).subscribe(() => this.authError.emit());

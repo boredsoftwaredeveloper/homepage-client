@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, shareReplay, throwError } from 'rxjs';
-import { GuestComputeRequest, GuestComputeResponse, GuestSplitRequest, GuestSplitResponse } from './contract';
+import { GuestComputeRequest, GuestComputeResponse, GuestSplitRequest, GuestSplitResponse } from './models';
 import type { GuestState } from './guest-ledger';
 import { HostContext } from './host-context';
 import { apiUrl } from './ledger-backend';

@@ -1,128 +1,141 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { GuestStore } from './guest-store';
+import { GuestBackend } from './guest-backend';
 import { HostContext } from './host-context';
+import { HttpBackend } from './http-backend';
+import { LedgerBackend } from './ledger-backend';
 import {
-  Activity,
-  BalancesDto,
-  CreateExpenseRequest,
-  CreateGroupRequest,
-  CreateSettlementRequest,
-  ExpenseDto,
-  Friend,
+  ActivityItem,
+  Expense,
+  ExpenseInput,
+  ExpenseUpdate,
+  GroupBalances,
+  GroupCreate,
   GroupDetail,
-  GroupSummary,
+  GroupUpdate,
+  GuestSplitRequest,
+  GuestSplitResponse,
   Me,
-  SettlementDto,
-  UpdateGroupRequest,
-  UpdateMeRequest,
+  MeUpdate,
+  Overview,
+  Page,
+  PeopleBalances,
+  Person,
+  PersonInput,
+  Settlement,
+  SettlementInput,
 } from './models';
 
-/** Strips trailing slashes without a backtracking regex. */
-function trimTrailingSlashes(s: string): string {
-  let end = s.length;
-  while (end > 0 && s[end - 1] === '/') end--;
-  return s.slice(0, end);
-}
-
+/**
+ * What the screens talk to. It does nothing but hand each call to the backend of the current mode: the signed-in one
+ * (the API, with the host page's credentials) or the guest one (the browser's own ledger and the calculators). Both
+ * answer in the same shapes, so no screen knows which it is using.
+ */
 @Injectable({ providedIn: 'root' })
-export class Api {
-  private readonly http = inject(HttpClient);
+export class Api implements LedgerBackend {
   private readonly ctx = inject(HostContext);
-  private readonly guest = inject(GuestStore);
+  private readonly signedIn = inject(HttpBackend);
+  private readonly guest = inject(GuestBackend);
 
-  private url(path: string): string {
-    return trimTrailingSlashes(this.ctx.apiBaseUrl()) + path;
+  /** Picked on every call: the host page sets the mode after the widget exists, and it can change while the widget lives. */
+  private backend(): LedgerBackend {
+    return this.ctx.mode() === 'guest' ? this.guest : this.signedIn;
   }
 
   me(): Observable<Me> {
-    if (this.ctx.mode() === 'guest') return this.guest.me();
-    return this.http.get<Me>(this.url('/me'));
+    return this.backend().me();
   }
 
-  updateMe(body: UpdateMeRequest): Observable<Me> {
-    if (this.ctx.mode() === 'guest') return this.guest.updateMe(body);
-    return this.http.patch<Me>(this.url('/me'), body);
+  updateMe(body: MeUpdate): Observable<Me> {
+    return this.backend().updateMe(body);
   }
 
-  friends(): Observable<Friend[]> {
-    if (this.ctx.mode() === 'guest') return this.guest.friends();
-    return this.http.get<Friend[]>(this.url('/friends'));
+  overview(): Observable<Overview> {
+    return this.backend().overview();
   }
 
-  activity(limit = 100): Observable<Activity[]> {
-    if (this.ctx.mode() === 'guest') return this.guest.activity(limit);
-    return this.http.get<Activity[]>(this.url(`/activity?limit=${limit}`));
+  people(): Observable<Person[]> {
+    return this.backend().people();
   }
 
-  groups(): Observable<GroupSummary[]> {
-    if (this.ctx.mode() === 'guest') return this.guest.groups();
-    return this.http.get<GroupSummary[]>(this.url('/groups'));
+  createPerson(body: PersonInput): Observable<Person> {
+    return this.backend().createPerson(body);
   }
 
-  createGroup(body: CreateGroupRequest): Observable<GroupDetail> {
-    if (this.ctx.mode() === 'guest') return this.guest.createGroup(body);
-    return this.http.post<GroupDetail>(this.url('/groups'), body);
+  updatePerson(personId: string, body: PersonInput): Observable<Person> {
+    return this.backend().updatePerson(personId, body);
   }
 
-  group(id: number): Observable<GroupDetail> {
-    if (this.ctx.mode() === 'guest') return this.guest.group(id);
-    return this.http.get<GroupDetail>(this.url(`/groups/${id}`));
+  deletePerson(personId: string): Observable<void> {
+    return this.backend().deletePerson(personId);
   }
 
-  addMember(groupId: number, email: string): Observable<GroupDetail> {
-    if (this.ctx.mode() === 'guest') return this.guest.addMember(groupId, email);
-    return this.http.post<GroupDetail>(this.url(`/groups/${groupId}/members`), { email });
+  peopleBalances(): Observable<PeopleBalances> {
+    return this.backend().peopleBalances();
   }
 
-  expenses(groupId: number): Observable<ExpenseDto[]> {
-    if (this.ctx.mode() === 'guest') return this.guest.expenses(groupId);
-    return this.http.get<ExpenseDto[]>(this.url(`/groups/${groupId}/expenses`));
+  createGroup(body: GroupCreate): Observable<GroupDetail> {
+    return this.backend().createGroup(body);
   }
 
-  createExpense(groupId: number, body: CreateExpenseRequest): Observable<ExpenseDto> {
-    if (this.ctx.mode() === 'guest') return this.guest.createExpense(groupId, body);
-    return this.http.post<ExpenseDto>(this.url(`/groups/${groupId}/expenses`), body);
+  group(groupId: string): Observable<GroupDetail> {
+    return this.backend().group(groupId);
   }
 
-  updateExpense(groupId: number, expenseId: number, body: CreateExpenseRequest): Observable<ExpenseDto> {
-    if (this.ctx.mode() === 'guest') return this.guest.updateExpense(groupId, expenseId, body);
-    return this.http.put<ExpenseDto>(this.url(`/groups/${groupId}/expenses/${expenseId}`), body);
+  updateGroup(groupId: string, body: GroupUpdate): Observable<GroupDetail> {
+    return this.backend().updateGroup(groupId, body);
   }
 
-  updateGroup(groupId: number, body: UpdateGroupRequest): Observable<GroupDetail> {
-    if (this.ctx.mode() === 'guest') return this.guest.updateGroup(groupId, body);
-    return this.http.patch<GroupDetail>(this.url(`/groups/${groupId}`), body);
+  deleteGroup(groupId: string, force = false): Observable<void> {
+    return this.backend().deleteGroup(groupId, force);
   }
 
-  deleteGroup(groupId: number, force = false): Observable<void> {
-    if (this.ctx.mode() === 'guest') return this.guest.deleteGroup(groupId, force);
-    return this.http.delete<void>(this.url(`/groups/${groupId}${force ? '?force=true' : ''}`));
+  addMember(groupId: string, personId: string): Observable<GroupDetail> {
+    return this.backend().addMember(groupId, personId);
   }
 
-  removeMember(groupId: number, userId: number): Observable<void> {
-    if (this.ctx.mode() === 'guest') return this.guest.removeMember(groupId, userId);
-    return this.http.delete<void>(this.url(`/groups/${groupId}/members/${userId}`));
+  removeMember(groupId: string, personId: string): Observable<void> {
+    return this.backend().removeMember(groupId, personId);
   }
 
-  deleteExpense(groupId: number, expenseId: number): Observable<void> {
-    if (this.ctx.mode() === 'guest') return this.guest.deleteExpense(groupId, expenseId);
-    return this.http.delete<void>(this.url(`/groups/${groupId}/expenses/${expenseId}`));
+  balances(groupId: string): Observable<GroupBalances> {
+    return this.backend().balances(groupId);
   }
 
-  settlements(groupId: number): Observable<SettlementDto[]> {
-    if (this.ctx.mode() === 'guest') return this.guest.settlements(groupId);
-    return this.http.get<SettlementDto[]>(this.url(`/groups/${groupId}/settlements`));
+  expenses(groupId: string, before?: string): Observable<Page<Expense>> {
+    return this.backend().expenses(groupId, before);
   }
 
-  createSettlement(groupId: number, body: CreateSettlementRequest): Observable<SettlementDto> {
-    if (this.ctx.mode() === 'guest') return this.guest.createSettlement(groupId, body);
-    return this.http.post<SettlementDto>(this.url(`/groups/${groupId}/settlements`), body);
+  createExpense(groupId: string, body: ExpenseInput): Observable<Expense> {
+    return this.backend().createExpense(groupId, body);
   }
 
-  balances(groupId: number): Observable<BalancesDto> {
-    if (this.ctx.mode() === 'guest') return this.guest.balances(groupId);
-    return this.http.get<BalancesDto>(this.url(`/groups/${groupId}/balances`));
+  updateExpense(groupId: string, expenseId: string, body: ExpenseUpdate): Observable<Expense> {
+    return this.backend().updateExpense(groupId, expenseId, body);
+  }
+
+  deleteExpense(groupId: string, expenseId: string): Observable<void> {
+    return this.backend().deleteExpense(groupId, expenseId);
+  }
+
+  settlements(groupId: string, before?: string): Observable<Page<Settlement>> {
+    return this.backend().settlements(groupId, before);
+  }
+
+  createSettlement(groupId: string, body: SettlementInput): Observable<Settlement> {
+    return this.backend().createSettlement(groupId, body);
+  }
+
+  activity(before?: string): Observable<Page<ActivityItem>> {
+    return this.backend().activity(before);
+  }
+
+  split(body: GuestSplitRequest): Observable<GuestSplitResponse> {
+    return this.backend().split(body);
+  }
+
+  /** Guest mode only: forgets the people, groups and expenses kept in this browser tab. */
+  clearGuestData(): void {
+    this.guest.clear();
   }
 }

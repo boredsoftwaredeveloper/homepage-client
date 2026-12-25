@@ -3,7 +3,7 @@
  * trip of asha, ben and chen in group goa, in INR. The specs use them as fixtures, so the widget is held to the same numbers
  * as the server's own examples. Nothing here is part of the widget.
  */
-import { ExpenseInput, GuestComputeRequest, GuestComputeResponse, GuestSplitRequest, GuestSplitResponse, SettlementInput } from './contract';
+import { ExpenseInput, GuestComputeRequest, GuestComputeResponse, GuestSplitRequest, GuestSplitResponse, SettlementInput } from './models';
 
 export const ASHA = 'asha';
 export const BEN = 'ben';

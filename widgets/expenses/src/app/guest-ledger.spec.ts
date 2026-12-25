@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ExpenseInput, GuestOwed } from './contract';
+import { ExpenseInput, GuestOwed } from './models';
 import { GUEST_LIMITS, GUEST_STORAGE_KEY, GuestLedger } from './guest-ledger';
 
 function failure(fn: () => unknown): HttpErrorResponse {

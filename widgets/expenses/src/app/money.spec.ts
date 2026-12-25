@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BASIS_POINTS_TOTAL,
   MAX_AMOUNT_MINOR,
+  amountProblem,
   currencyDigits,
   formatBasisPoints,
   formatMinor,
@@ -90,6 +91,19 @@ describe('formatMinor', () => {
     for (const [minor, code] of [[1, 'USD'], [10001, 'INR'], [999, 'JPY'], [1001, 'BHD'], [MAX_AMOUNT_MINOR, 'USD']] as const) {
       expect(parseMinor(formatMinor(minor, code), code)).toBe(minor);
     }
+  });
+});
+
+describe('amountProblem', () => {
+  it('is null for an amount, and says what is wrong with anything else', () => {
+    expect(amountProblem('12.50', 'USD')).toBeNull();
+    expect(amountProblem('1e3', 'USD')).toBe('Use digits and a decimal point only, like 12.50.');
+    expect(amountProblem('1,5', 'INR')).toBe('Use digits and a decimal point only, like 12.50.');
+    expect(amountProblem('abc', 'JPY')).toBe('Use digits and a decimal point only, like 1250.');
+    expect(amountProblem('1.234', 'USD')).toBe('USD amounts have at most 2 decimals.');
+    expect(amountProblem('1.5', 'JPY')).toBe('JPY amounts have no decimals.');
+    expect(amountProblem('1.2345', 'BHD')).toBe('BHD amounts have at most 3 decimals.');
+    expect(amountProblem('1000000000.01', 'USD')).toBe('That amount is too large.');
   });
 });
 

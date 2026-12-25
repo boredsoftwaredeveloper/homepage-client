@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Api } from './api';
 import { HostContext } from './host-context';
-import { Activity as ActivityItem } from './models';
+import { ActivityItem } from './models';
 import { MoneyPipe } from './money.pipe';
 import { Nav } from './nav';
 import { errorMessage, hueOf, shortDate, who } from './util';
@@ -53,7 +53,7 @@ export function currencySymbol(code: string): string {
                   <span class="sw-row-main">
                     @if (a.type === 'EXPENSE') {
                       <span class="sw-row-title">{{ a.description }}</span>
-                      <span class="sw-muted">{{ name(a.paidBy) }} paid {{ a.amount | money: a.currency }} · {{ a.groupName }}</span>
+                      <span class="sw-muted">{{ name(a.paidBy) }} paid {{ a.amountMinor | money: a.currency }} · {{ a.groupName }}</span>
                     } @else {
                       <span class="sw-row-title">{{ name(a.paidBy) }} paid {{ name(a.to!) }}</span>
                       <span class="sw-muted">Payment · {{ a.groupName }}</span>
@@ -61,13 +61,13 @@ export function currencySymbol(code: string): string {
                   </span>
                   <span class="sw-row-side">
                     @if (a.type === 'PAYMENT') {
-                      <span class="sw-num">{{ a.amount | money: a.currency }}</span>
-                    } @else if (a.myPosition === null) {
+                      <span class="sw-num">{{ a.amountMinor | money: a.currency }}</span>
+                    } @else if (a.myPositionMinor === null) {
                       <span class="sw-muted">not involved</span>
-                    } @else if (a.myPosition > 0) {
-                      <span class="sw-pill sw-pill-pos">you lent {{ a.myPosition | money: a.currency }}</span>
-                    } @else if (a.myPosition < 0) {
-                      <span class="sw-pill sw-pill-neg">you owe {{ a.myPosition | money: a.currency }}</span>
+                    } @else if (a.myPositionMinor > 0) {
+                      <span class="sw-pill sw-pill-pos">you lent {{ a.myPositionMinor | money: a.currency }}</span>
+                    } @else if (a.myPositionMinor < 0) {
+                      <span class="sw-pill sw-pill-neg">you owe {{ a.myPositionMinor | money: a.currency }}</span>
                     } @else {
                       <span class="sw-muted">even</span>
                     }
@@ -80,8 +80,8 @@ export function currencySymbol(code: string): string {
         @if (days().length === 0) {
           <div class="sw-empty sw-empty-tight"><p class="sw-muted">Nothing matches this filter.</p></div>
         }
-        @if (all.length >= limit) {
-          <p class="sw-hint">Showing the latest {{ limit }}.</p>
+        @if (next()) {
+          <button type="button" class="sw-btn" [disabled]="loadingMore()" (click)="showMore()">{{ loadingMore() ? 'Loading…' : 'Show more' }}</button>
         }
       }
     } @else if (!error()) {
@@ -95,8 +95,10 @@ export class Activity {
   readonly nav = inject(Nav);
   readonly symbol = currencySymbol;
 
-  readonly limit = 100;
   readonly items = signal<ActivityItem[] | null>(null);
+  /** Where the next page starts, or null when everything is shown. */
+  readonly next = signal<string | null>(null);
+  readonly loadingMore = signal(false);
   readonly error = signal<string | null>(null);
   readonly filter = signal<Filter>('all');
   readonly filters: { id: Filter; label: string }[] = [
@@ -124,9 +126,29 @@ export class Activity {
 
   load(): void {
     this.error.set(null);
-    this.api.activity(this.limit).subscribe({
-      next: (r) => this.items.set(r),
+    this.api.activity().subscribe({
+      next: (page) => {
+        this.items.set(page.items);
+        this.next.set(page.nextBefore);
+      },
       error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
+
+  showMore(): void {
+    const before = this.next();
+    if (!before) return;
+    this.loadingMore.set(true);
+    this.api.activity(before).subscribe({
+      next: (page) => {
+        this.items.update((list) => [...(list ?? []), ...page.items]);
+        this.next.set(page.nextBefore);
+        this.loadingMore.set(false);
+      },
+      error: (e) => {
+        this.error.set(errorMessage(e));
+        this.loadingMore.set(false);
+      },
     });
   }
 

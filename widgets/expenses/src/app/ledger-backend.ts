@@ -19,7 +19,7 @@ import {
   PersonInput,
   Settlement,
   SettlementInput,
-} from './contract';
+} from './models';
 
 /** How many items a "Show more" list asks for at a time (the contract's default). */
 export const PAGE_SIZE = 50;

@@ -4,7 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ExpenseInput, GroupUpdate, GuestSplitRequest, Page, Person } from './contract';
+import { ExpenseInput, GroupUpdate, GuestSplitRequest, Page, Person } from './models';
 import { HostContext } from './host-context';
 import { HttpBackend } from './http-backend';
 import { errorMessage } from './util';
@@ -133,6 +133,17 @@ describe('HttpBackend', () => {
     backend.group('../people').subscribe();
 
     expectRequest('GET', '/groups/..%2Fpeople').flush({});
+  });
+
+  it('keeps the contract’s fields only when asking for a preview, so no name or description can reach the calculator', () => {
+    const greedy = { ...splitRequest, description: 'Secret dinner', splits: splitRequest.splits.map((s) => ({ ...s, name: 'Ben Kowalski' })) };
+
+    backend.split(greedy as GuestSplitRequest).subscribe();
+
+    const req = expectRequest('POST', '/guest/split');
+    expect(req.request.body).toEqual(splitRequest);
+    expect(JSON.stringify(req.request.body)).not.toMatch(/Secret|Kowalski/);
+    req.flush({ owed: [] });
   });
 
   it('hands the contract error body to the screen, message included', () => {

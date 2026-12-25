@@ -21,7 +21,8 @@ import {
   PersonInput,
   Settlement,
   SettlementInput,
-} from './contract';
+} from './models';
+import { splitRequest } from './guest-calculator';
 import { HostContext } from './host-context';
 import { LedgerBackend, MAX_PAGE_SIZE, PAGE_SIZE, apiUrl, loadAll } from './ledger-backend';
 
@@ -135,6 +136,6 @@ export class HttpBackend implements LedgerBackend {
 
   /** The preview uses the anonymous calculator in both modes: one engine, and it stores nothing. */
   split(body: GuestSplitRequest): Observable<GuestSplitResponse> {
-    return this.http.post<GuestSplitResponse>(this.url('/guest/split'), body);
+    return this.http.post<GuestSplitResponse>(this.url('/guest/split'), splitRequest(body));
   }
 }

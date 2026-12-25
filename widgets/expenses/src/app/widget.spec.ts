@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Widget } from './widget';
@@ -9,7 +10,7 @@ describe('Widget: the note shown in guest mode', () => {
 
   async function render(signedIn: boolean): Promise<void> {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideHttpClient()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()] });
     fixture = TestBed.createComponent(Widget);
     fixture.componentRef.setInput('authMode', 'guest');
     fixture.componentRef.setInput('signedIn', signedIn);
@@ -57,5 +58,32 @@ describe('Widget: the note shown in guest mode', () => {
     fixture.componentRef.setInput('signedIn', 'false');
     fixture.detectChanges();
     expect(note()!.querySelector('button')).not.toBeNull();
+  });
+});
+
+describe('Widget: waking the calculator', () => {
+  it('sends one empty ledger when a guest opens it; a new guest’s home screen needs no other call', async () => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(Widget);
+    fixture.componentRef.setInput('authMode', 'guest');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const http = TestBed.inject(HttpTestingController);
+    const warm = http.expectOne('/api/guest/compute');
+    expect(warm.request.body).toEqual({ selfRef: 'me', people: [], groups: [] });
+    http.verify();
+  });
+
+  it('does not wake it for someone who is signed in', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(Widget);
+    fixture.componentRef.setInput('authMode', 'cookie');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    TestBed.inject(HttpTestingController).expectNone('/api/guest/compute');
   });
 });

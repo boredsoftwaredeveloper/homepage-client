@@ -25,7 +25,7 @@ import {
   Settlement,
   SettlementInput,
   Transfer,
-} from './contract';
+} from './models';
 import { GuestCalculator } from './guest-calculator';
 import {
   GuestExpenseRecord,
@@ -255,6 +255,11 @@ export class GuestBackend implements LedgerBackend {
 
   split(body: GuestSplitRequest): Observable<GuestSplitResponse> {
     return this.calculator.split(body);
+  }
+
+  /** Forgets everything in this browser tab. */
+  clear(): void {
+    this.ledger.reset();
   }
 
   // ---- the contract's shapes --------------------------------------------------------------------------------------------

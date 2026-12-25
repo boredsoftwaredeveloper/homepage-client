@@ -14,7 +14,7 @@ import {
   GOA_EXPENSES,
   GOA_SETTLEMENT,
 } from './contract-examples';
-import { ExpenseInput, GuestComputeResponse } from './contract';
+import { ExpenseInput, GuestComputeResponse } from './models';
 import { CANT_CALCULATE } from './guest-calculator';
 import { GuestBackend } from './guest-backend';
 import { GuestLedger } from './guest-ledger';

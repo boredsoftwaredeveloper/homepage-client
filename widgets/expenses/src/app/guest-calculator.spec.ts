@@ -4,7 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ASHA, BEN, CHEN, EMPTY_COMPUTE_REQUEST, EMPTY_COMPUTE_RESPONSE, GOA, GOA_COMPUTE_REQUEST, GOA_COMPUTE_RESPONSE, GOA_EXPENSES } from './contract-examples';
-import { GuestSplitRequest } from './contract';
+import { GuestSplitRequest } from './models';
 import { CANT_CALCULATE, GuestCalculator, computeRequest } from './guest-calculator';
 import { GuestState } from './guest-ledger';
 import { HostContext } from './host-context';

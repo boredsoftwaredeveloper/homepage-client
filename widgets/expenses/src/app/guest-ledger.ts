@@ -9,7 +9,7 @@ import {
   Me,
   SettlementInput,
   SplitType,
-} from './contract';
+} from './models';
 import { computeRequest } from './guest-calculator';
 import { MAX_AMOUNT_MINOR } from './money';
 import { EMAIL_RE } from './util';

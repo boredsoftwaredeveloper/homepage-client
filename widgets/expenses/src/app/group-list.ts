@@ -29,7 +29,7 @@ type Filter = 'all' | 'owe' | 'owed' | 'settled';
       @if (all.length === 0) {
         <div class="sw-empty">
           <p class="sw-empty-title">No groups yet</p>
-          <p class="sw-muted">Create a group, add people by email, and start tracking who paid for what.</p>
+          <p class="sw-muted">Create a group, add the people you split with, and start tracking who paid for what.</p>
           <button type="button" class="sw-btn sw-btn-primary" (click)="creating.set(true)">Create your first group</button>
         </div>
       } @else {
@@ -53,10 +53,10 @@ type Filter = 'all' | 'owe' | 'owed' | 'settled';
                     <span class="sw-muted">{{ g.memberCount }} {{ g.memberCount === 1 ? 'person' : 'people' }}</span>
                   </span>
                   <span class="sw-row-side">
-                    @if (g.myBalance > 0) {
-                      <span class="sw-pill sw-pill-pos">you are owed {{ g.myBalance | money: g.currency }}</span>
-                    } @else if (g.myBalance < 0) {
-                      <span class="sw-pill sw-pill-neg">you owe {{ g.myBalance | money: g.currency }}</span>
+                    @if (g.myBalanceMinor > 0) {
+                      <span class="sw-pill sw-pill-pos">you are owed {{ g.myBalanceMinor | money: g.currency }}</span>
+                    } @else if (g.myBalanceMinor < 0) {
+                      <span class="sw-pill sw-pill-neg">you owe {{ g.myBalanceMinor | money: g.currency }}</span>
                     } @else {
                       <span class="sw-muted">settled up</span>
                     }
@@ -96,7 +96,7 @@ export class GroupList {
     return (this.store.groups() ?? []).filter(
       (g) =>
         (!q || g.name.toLowerCase().includes(q)) &&
-        (f === 'all' || (f === 'owe' && g.myBalance < 0) || (f === 'owed' && g.myBalance > 0) || (f === 'settled' && g.myBalance === 0)),
+        (f === 'all' || (f === 'owe' && g.myBalanceMinor < 0) || (f === 'owed' && g.myBalanceMinor > 0) || (f === 'settled' && g.myBalanceMinor === 0)),
     );
   });
 
