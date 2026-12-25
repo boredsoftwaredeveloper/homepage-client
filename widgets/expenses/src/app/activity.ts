@@ -8,6 +8,16 @@ import { errorMessage, hueOf, shortDate, who } from './util';
 
 type Filter = 'all' | 'EXPENSE' | 'PAYMENT';
 
+/** The currency's own symbol ("₹", "$", "€"), or its code when the browser has none. */
+export function currencySymbol(code: string): string {
+  try {
+    const parts = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0);
+    return parts.find((part) => part.type === 'currency')?.value ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /** Every expense and recorded payment across all your groups, newest first. */
 @Component({
   selector: 'sw-activity',
@@ -39,7 +49,7 @@ type Filter = 'all' | 'EXPENSE' | 'PAYMENT';
             @for (a of day.items; track a.type + a.id) {
               <li>
                 <button type="button" class="sw-row" (click)="nav.toGroup(a.groupId)">
-                  <span class="sw-tile sw-tile-sm" [style.--h]="hue(a.groupName)" aria-hidden="true">{{ a.type === 'PAYMENT' ? '₹' : a.groupName.charAt(0).toUpperCase() }}</span>
+                  <span class="sw-tile sw-tile-sm" [style.--h]="hue(a.groupName)" aria-hidden="true">{{ a.type === 'PAYMENT' ? symbol(a.currency) : a.groupName.charAt(0).toUpperCase() }}</span>
                   <span class="sw-row-main">
                     @if (a.type === 'EXPENSE') {
                       <span class="sw-row-title">{{ a.description }}</span>
@@ -83,6 +93,7 @@ export class Activity {
   private readonly api = inject(Api);
   private readonly me = inject(HostContext).me;
   readonly nav = inject(Nav);
+  readonly symbol = currencySymbol;
 
   readonly limit = 100;
   readonly items = signal<ActivityItem[] | null>(null);
