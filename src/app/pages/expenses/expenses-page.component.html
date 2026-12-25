@@ -1,26 +1,22 @@
-<div class="page-container">
-  <app-header />
-
-  <main class="expenses-main">
-    @if (script() === 'failed') {
-      <section class="notice" role="alert">
-        <p>Barabar couldn't be loaded.</p>
-        <button type="button" class="retry" (click)="load()">Try again</button>
-      </section>
-    } @else if (script() === 'loading' || mode() === null) {
-      <output class="notice">Loading Barabar…</output>
-    } @else {
-      <!-- A new element per mode, so signing in or out starts the widget fresh. -->
-      @for (m of [mode()]; track m) {
-        <split-expenses
-          [attr.api-base-url]="apiBase"
-          [attr.auth-mode]="m"
-          default-currency="INR"
-          theme="auto"
-          (signInRequested)="signIn()"
-          (authError)="sessionEnded()"
-        ></split-expenses>
-      }
+<app-popup label="Hisab Barabar" closeTo="/apps">
+  @if (script() === 'failed') {
+    <section class="notice" role="alert">
+      <p>Hisab Barabar couldn't be loaded.</p>
+      <button type="button" class="retry" (click)="load()">Try again</button>
+    </section>
+  } @else if (script() === 'loading' || mode() === null) {
+    <output class="notice">Loading Hisab Barabar…</output>
+  } @else {
+    <!-- A new element per mode, so signing in or out starts the widget fresh. -->
+    @for (m of [mode()]; track m) {
+      <split-expenses
+        [attr.api-base-url]="apiBase"
+        [attr.auth-mode]="m"
+        default-currency="INR"
+        theme="auto"
+        (signInRequested)="signIn()"
+        (authError)="sessionEnded()"
+      ></split-expenses>
     }
-  </main>
-</div>
+  }
+</app-popup>

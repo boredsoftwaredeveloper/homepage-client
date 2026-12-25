@@ -1,0 +1,11 @@
+<dialog #dialog class="popup" aria-labelledby="app-popup-title" (cancel)="onCancel($event)">
+  <header class="bar">
+    <h2 id="app-popup-title" class="title">{{ label() }}</h2>
+    <button type="button" class="close" (click)="close()" aria-label="Close">
+      <span class="material-icons-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+  <div class="body">
+    <ng-content />
+  </div>
+</dialog>

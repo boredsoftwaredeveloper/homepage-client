@@ -1,44 +1,14 @@
-.page-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 16px;
+split-expenses {
+  /* Fills the popup (a flex column), so the tab bar sits at the bottom and no empty strip shows below the widget. */
   display: flex;
   flex-direction: column;
-  gap: 16px;
-
-  @media (min-width: 640px) {
-    padding: 24px;
-  }
-  @media (min-width: 1024px) {
-    padding: 24px 32px;
-  }
-}
-
-.expenses-main {
-  min-width: 0;
-}
-
-split-expenses {
-  display: block;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
+  flex: 1 0 auto;
 }
 
 .notice {
   display: block;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
   padding: 32px;
   color: var(--color-subtext);
-
-  h1 {
-    color: var(--color-text);
-    font-size: 20px;
-    font-weight: 800;
-    margin-bottom: 8px;
-  }
 }
 
 .retry {

@@ -10,12 +10,12 @@ export class AppsService {
   getApps(): AppEntry[] {
     return [
       {
-        slug: 'barabar',
-        name: 'Barabar',
+        slug: 'hisab-barabar',
+        name: 'Hisab Barabar',
         tagline: 'Split expenses with friends. Try it as a guest, or sign in to keep your groups.',
         icon: 'payments',
         status: 'live',
-        route: '/apps/barabar',
+        route: '/apps/hisab-barabar',
       },
       {
         slug: 'gitbulk',

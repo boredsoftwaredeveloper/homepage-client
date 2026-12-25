@@ -1,7 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { HeaderComponent } from '../../components/header/header.component';
+import { AppPopupComponent } from '../../components/app-popup/app-popup.component';
 import { AuthService } from '../../services/auth.service';
 import { ScriptLoaderService } from '../../services/script-loader.service';
 
@@ -14,9 +14,9 @@ export type WidgetMode = 'guest' | 'cookie';
 export const WIDGET_SCRIPT = '/widgets/expenses/main.js';
 
 /**
- * Barabar: the expense splitter, a web component (`<split-expenses>`) built from widgets/expenses. This page loads the
- * script, picks how the widget authenticates, and places the element. The widget follows the portal's design tokens and
- * its `dark` class by itself.
+ * Hisab Barabar: the expense splitter, a web component (`<split-expenses>`) built from widgets/expenses. It opens as a popup
+ * over the Applications page (`/apps/hisab-barabar`). This component loads the script, picks how the widget authenticates, and
+ * places the element. The widget follows the portal's design tokens and its `dark` class by itself.
  *
  * Not signed in: guest mode (nothing leaves the browser; gone when the session ends). Signed in: cookie mode, where the
  * widget calls the gateway with the same session cookie the rest of the portal uses, so the data is saved. Cookie mode
@@ -25,7 +25,7 @@ export const WIDGET_SCRIPT = '/widgets/expenses/main.js';
 @Component({
   selector: 'app-expenses-page',
   standalone: true,
-  imports: [HeaderComponent],
+  imports: [AppPopupComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './expenses-page.component.html',
   styleUrl: './expenses-page.component.scss',

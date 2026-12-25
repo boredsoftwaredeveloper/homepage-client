@@ -22,13 +22,7 @@ describe('ExpensesPageComponent', () => {
         { provide: ScriptLoaderService, useValue: { load } },
         {
           provide: AuthService,
-          useValue: {
-            sessionChecked: checked,
-            isLoggedIn: loggedIn,
-            email: () => null,
-            logout: () => Promise.resolve(),
-            sessionEnded,
-          },
+          useValue: { sessionChecked: checked, isLoggedIn: loggedIn, sessionEnded },
         },
       ],
     });
@@ -53,6 +47,20 @@ describe('ExpensesPageComponent', () => {
   });
 
   afterEach(() => Object.assign(environment.expenses, original));
+
+  it('shows Hisab Barabar in a popup over the Applications page, and closing goes back to it', async () => {
+    create();
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    await settle();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('h2')!.textContent).toContain('Hisab Barabar');
+    expect(dialog.querySelector('split-expenses')).not.toBeNull();
+
+    dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    expect(navigate).toHaveBeenCalledWith('/apps');
+  });
 
   it('loads the widget script, then shows the widget in guest mode when nobody is signed in', async () => {
     create();
@@ -87,7 +95,7 @@ describe('ExpensesPageComponent', () => {
 
     expect(page.mode()).toBeNull();
     expect(widget()).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Loading Barabar');
+    expect(fixture.nativeElement.textContent).toContain('Loading Hisab Barabar');
 
     checked.set(true);
     await settle();
