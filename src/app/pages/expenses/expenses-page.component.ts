@@ -1,21 +1,26 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { HeaderComponent } from '../../components/header/header.component';
 import { AuthService } from '../../services/auth.service';
 import { ScriptLoaderService } from '../../services/script-loader.service';
 
-export type ExpensesState = 'off' | 'loading' | 'ready' | 'failed';
+export type ScriptState = 'loading' | 'ready' | 'failed';
+
+/** `guest`: nobody signed in, data stays in the browser tab. `cookie`: signed in, saved through the gateway. */
+export type WidgetMode = 'guest' | 'cookie';
 
 /** Where `npm run build:widget` puts the widget bundle (served from the portal's own origin: the CSP allows 'self'). */
 export const WIDGET_SCRIPT = '/widgets/expenses/main.js';
 
 /**
- * Barabar: the expense splitter, a web component (`<split-expenses>`) built from widgets/expenses. This page only loads
- * the script and places the element; the widget follows the portal's design tokens and its `dark` class by itself.
+ * Barabar: the expense splitter, a web component (`<split-expenses>`) built from widgets/expenses. This page loads the
+ * script, picks how the widget authenticates, and places the element. The widget follows the portal's design tokens and
+ * its `dark` class by itself.
  *
- * Sign-in: the gateway keeps tokens server-side, so the widget cannot be handed a bearer token yet (cookie mode is still
- * to be built). Until then the page is on in development only, where labs-service's dev login stands in.
+ * Not signed in: guest mode (nothing leaves the browser; gone when the session ends). Signed in: cookie mode, where the
+ * widget calls the gateway with the same session cookie the rest of the portal uses, so the data is saved. Cookie mode
+ * stays off (`persistSignedIn`) until the gateway route and labs-service are deployed.
  */
 @Component({
   selector: 'app-expenses-page',
@@ -27,33 +32,36 @@ export const WIDGET_SCRIPT = '/widgets/expenses/main.js';
 })
 export class ExpensesPageComponent implements OnInit {
   private readonly loader = inject(ScriptLoaderService);
-  private readonly auth = inject(AuthService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
 
-  readonly state = signal<ExpensesState>(environment.expenses.enabled ? 'loading' : 'off');
+  readonly script = signal<ScriptState>('loading');
   readonly apiBase = environment.expenses.apiBase;
 
-  /** The widget calls this whenever it needs a token. Only exists where a dev login is configured. */
-  readonly tokenProvider = environment.expenses.devTokenUrl ? () => this.devToken() : null;
+  /** Decided only once the first session check is back, so a signed-in person never sees a guest flash. */
+  readonly mode = computed<WidgetMode | null>(() => {
+    if (!this.auth.sessionChecked()) return null;
+    return this.auth.isLoggedIn() && environment.expenses.persistSignedIn ? 'cookie' : 'guest';
+  });
 
   ngOnInit(): void {
-    if (this.state() === 'off') return;
     this.load();
   }
 
   load(): void {
-    this.state.set('loading');
+    this.script.set('loading');
     this.loader
       .load(WIDGET_SCRIPT)
-      .then(() => this.state.set('ready'))
-      .catch(() => this.state.set('failed'));
+      .then(() => this.script.set('ready'))
+      .catch(() => this.script.set('failed'));
   }
 
-  private async devToken(): Promise<string> {
-    // Signed in (once auth-service runs locally) wins; `?as=` picks a person for testing; the default is a fixture.
-    const email = this.auth.email() ?? this.route.snapshot.queryParamMap.get('as') ?? 'alice@example.com';
-    const response = await fetch(`${environment.expenses.devTokenUrl}?email=${encodeURIComponent(email)}`);
-    if (!response.ok) throw new Error('The dev login is not available');
-    return (await response.json()).token as string;
+  signIn(): void {
+    void this.router.navigateByUrl('/login');
+  }
+
+  /** The API said the session is gone: fall back to guest mode rather than leaving a broken screen. */
+  sessionEnded(): void {
+    this.auth.sessionEnded();
   }
 }

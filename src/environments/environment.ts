@@ -14,17 +14,13 @@ export const environment = {
   authUrl: 'http://localhost:8083',
 
   /**
-   * The expenses widget (Barabar). `enabled` turns the /apps/barabar page on. Until the widget has its cookie sign-in
-   * mode it cannot sign in through the gateway, so the page is on in development only.
+   * Barabar, the expense splitter widget (shown at /apps/barabar).
+   * Not signed in, it works as a guest: data stays in the browser tab only. Signed in, and when `persistSignedIn` is
+   * on, it talks to the API through the gateway with the session cookie, so the data is saved in the database.
    */
   expenses: {
-    enabled: true,
-    /** labs-service expenses API */
-    apiBase: 'http://localhost:8084/api/v1/expenses',
-    /**
-     * Optional dev login for a labs-service build that still serves GET /dev/token (it was removed from master in
-     * favour of real tokens from auth-service). Empty: the widget gets no token and shows its sign-in error.
-     */
-    devTokenUrl: '',
+    /** The gateway route to labs-service. */
+    apiBase: 'http://localhost:8080/api/v1/expenses',
+    persistSignedIn: true,
   },
 };
