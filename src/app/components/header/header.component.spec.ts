@@ -11,7 +11,7 @@ describe('HeaderComponent', () => {
 
   beforeEach(() => {
     email.set(null);
-    auth = Object.assign(jasmine.createSpyObj<AuthService>('AuthService', ['login', 'logout']), {
+    auth = Object.assign(jasmine.createSpyObj<AuthService>('AuthService', ['logout']), {
       isLoggedIn: () => email() !== null,
       email: () => email(),
     });
@@ -24,11 +24,10 @@ describe('HeaderComponent', () => {
 
   const el = (): HTMLElement => fixture.nativeElement;
 
-  it('signed out: Login leaves for the gateway directly and Sign up links to the register page', () => {
+  it('signed out: Login and Sign up are links, so the popup opens in place without a page load', () => {
     fixture.detectChanges();
 
-    el().querySelector<HTMLButtonElement>('.login-btn')!.click();
-    expect(auth.login).toHaveBeenCalled();
+    expect(el().querySelector('.login-btn')!.getAttribute('href')).toBe('/login');
     expect(el().querySelector('.signup-link')!.getAttribute('href')).toBe('/register');
     expect(el().querySelector('app-login-dialog')).toBeNull();
   });

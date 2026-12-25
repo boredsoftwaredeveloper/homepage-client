@@ -4,15 +4,16 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { IdClaims } from '../models/auth.model';
 import { decodeIdToken } from '../utils/id-token';
-import { BrowserNavigation } from './browser-navigation.service';
 import { GatewayCsrfService } from './gateway-csrf.service';
 
 /**
  * Who is signed in, as far as the page is concerned.
  *
- * Signing in and out are browser navigations handled by the gateway, which keeps the tokens in a server-side session
- * behind an HttpOnly cookie. The page never sees a password or an access/refresh token: it only learns the signed-in
- * user from the ID token at `GET /session`, for display. Nothing is stored in the browser.
+ * Signing in and out are browser navigations, not API calls: the sign-in popup posts a native form to the auth
+ * service, which sends the browser through the gateway and back, and logout posts one to the gateway. The gateway keeps
+ * the tokens in a server-side session behind an HttpOnly cookie. The page never sees a password or an access/refresh
+ * token: it only learns the signed-in user from the ID token at `GET /session`, for display. Nothing is stored in the
+ * browser.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -25,24 +26,18 @@ export class AuthService {
   constructor(
     private readonly http: HttpClient,
     private readonly csrf: GatewayCsrfService,
-    private readonly navigation: BrowserNavigation,
   ) {}
 
-  /** Asks the gateway whether a session exists; 401 (or any failure) means signed out. */
+  /** Asks the gateway whether a session exists; 204 (nobody signed in) or any failure means signed out. */
   async loadSession(): Promise<void> {
     try {
       const jwt = await firstValueFrom(
         this.http.get(`${environment.apiGatewayUrl}/session`, { responseType: 'text' }),
       );
-      this.user.set(decodeIdToken(jwt));
+      this.user.set(jwt ? decodeIdToken(jwt) : null);
     } catch {
       this.user.set(null);
     }
-  }
-
-  /** The browser leaves for the auth service and comes back signed in. */
-  login(): void {
-    this.navigation.assign(`${environment.apiGatewayUrl}/oauth2/authorization/bored`);
   }
 
   /** The page forgets the user once a call comes back 401. */

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AccountApiService } from '../../services/account-api.service';
 import { environment } from '../../../environments/environment';
@@ -41,6 +41,40 @@ describe('LoginComponent', () => {
     expect((el.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeTrue();
     expect(el.textContent).toContain('Could not reach the sign-in server');
     expect(el.querySelector('input[type="hidden"]')).toBeNull();
+  });
+
+  it('says it is connecting until the token arrives, then offers Sign in', () => {
+    const token = new Subject<typeof csrf>();
+    const fixture = create({}, () => token);
+    const button = (): HTMLButtonElement => fixture.nativeElement.querySelector('button[type="submit"]');
+
+    expect(button().textContent!.trim()).toBe('Connecting…');
+    expect(button().disabled).toBeTrue();
+
+    token.next(csrf);
+    fixture.detectChanges();
+
+    expect(button().textContent!.trim()).toBe('Sign in');
+    expect(button().disabled).toBeFalse();
+  });
+
+  it('shows Signing in… once the form is submitted and recovers when the page is restored from the back/forward cache', () => {
+    const fixture = create({});
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
+    const button = (): HTMLButtonElement => form.querySelector('button[type="submit"]')!;
+    form.addEventListener('submit', (event) => event.preventDefault());
+
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    expect(button().textContent!.trim()).toBe('Signing in…');
+    expect(button().disabled).toBeTrue();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    fixture.detectChanges();
+
+    expect(button().textContent!.trim()).toBe('Sign in');
+    expect(button().disabled).toBeFalse();
   });
 
   it('shows the matching message for each error reason and treats unknown reasons as invalid', () => {
