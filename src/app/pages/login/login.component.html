@@ -33,24 +33,43 @@
 
     <form class="auth-form" method="post" [attr.action]="loginAction" (submit)="onSubmit()">
       <div class="form-field">
-        <label for="username">Email</label>
-        <input id="username" name="username" type="email" autocomplete="username" maxlength="320" required />
+        <label for="username">Corporate Identity</label>
+        <input
+          id="username"
+          name="username"
+          type="email"
+          autocomplete="username"
+          maxlength="320"
+          placeholder="definitely-not-a-hacker&#64;mail.com"
+          required
+        />
       </div>
       <div class="form-field">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+        <label for="password">Secret Phrase</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          maxlength="128"
+          placeholder="password123... jk please don't"
+          required
+        />
       </div>
       @if (csrf(); as token) {
         <input type="hidden" [attr.name]="token.parameterName" [value]="token.token" />
       }
       <button class="submit-btn" type="submit" [disabled]="!csrf() || submitting()">
-        @if (submitting()) {
-          Signing in…
-        } @else if (!csrf() && !csrfFailed()) {
-          Connecting…
-        } @else {
-          Sign in
-        }
+        <span class="material-icons-outlined btn-icon" aria-hidden="true">lock_open</span>
+        <span class="submit-label">
+          @if (submitting()) {
+            Signing in…
+          } @else if (!csrf() && !csrfFailed()) {
+            Connecting…
+          } @else {
+            Let Me In Already
+          }
+        </span>
       </button>
     </form>
 
@@ -58,5 +77,10 @@
       <app-resend-verification />
     }
 
-    <p class="auth-links">No account yet? <a routerLink="/register">Create one</a></p>
+    <p class="auth-links">New here? <a routerLink="/register">Create an account</a></p>
+
+    <p class="footer-note">
+      <span class="material-icons-outlined note-icon" aria-hidden="true">analytics</span>
+      All attempts are logged. Yes, even yours.
+    </p>
 </div>
