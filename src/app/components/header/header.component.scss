@@ -1,4 +1,5 @@
 .site-header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -48,6 +49,64 @@
 
   @media (min-width: 768px) {
     display: flex;
+  }
+
+  // Phones: the links open as a dropdown under the header, from the menu button.
+  @media (max-width: 767.98px) {
+    &.open {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 8px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+
+      .nav-link {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+
+        &:hover {
+          background: var(--color-surface-alt);
+        }
+
+        i {
+          width: 20px;
+          text-align: center;
+        }
+      }
+    }
+  }
+}
+
+.menu-toggle {
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  color: var(--color-subtext);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-border);
+  }
+
+  .material-icons-outlined {
+    font-size: 18px;
+  }
+
+  @media (min-width: 768px) {
+    display: none;
   }
 }
 
