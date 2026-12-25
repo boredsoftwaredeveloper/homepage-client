@@ -85,7 +85,7 @@
 
   // ---- Shell: bottom tab bar on phones, sidebar on laptops ------------------
   .sw-shell { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 560px; }
-  .sw-main { order: 1; flex: 1; min-width: 0; padding: 18px 14px 28px; background: var(--sw-hero) top / 100% 150px no-repeat, var(--sw-page); }
+  .sw-main { order: 1; flex: 1; min-width: 0; padding: 18px 14px 28px; background: linear-gradient(to bottom, transparent 35%, var(--sw-page)) top / 100% 150px no-repeat, var(--sw-hero) top / 100% 150px no-repeat, var(--sw-page); }
   .sw-nav {
     order: 2; position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-around;
     background: var(--sw-paper); box-shadow: 0 -2px 9px rgba(0, 0, 0, 0.18); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
