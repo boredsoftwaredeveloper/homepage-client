@@ -29,10 +29,10 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Test
-        run: npx ng test --watch=false --browsers=ChromeHeadless
+        run: npm test -- --watch=false --browsers=ChromeHeadless
 
   # The expenses widget (Hisab Barabar) is its own Angular project with its own lock file; the portal build only
   # copies its output, so nothing else would run its tests.
@@ -55,10 +55,10 @@ jobs:
           cache-dependency-path: widgets/expenses/package-lock.json
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Test
-        run: npx ng test --watch=false
+        run: npm test -- --watch=false
 
       - name: Build
-        run: npx ng build
+        run: npm run build
