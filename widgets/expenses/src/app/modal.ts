@@ -11,7 +11,7 @@ import { AfterViewInit, Component, ElementRef, input, output, viewChild } from '
         aria-modal="true"
         tabindex="-1"
         [attr.aria-label]="title()"
-        (keydown.escape)="closed.emit()"
+        (keydown.escape)="onEscape($event)"
       >
         <header class="sw-dialog-head">
           <h2 class="sw-dialog-title">{{ title() }}</h2>
@@ -35,5 +35,12 @@ export class Modal implements AfterViewInit {
 
   onBackdrop(e: MouseEvent): void {
     if (e.target === e.currentTarget) this.closed.emit();
+  }
+
+  /** Escape closes this dialog only: the widget can sit inside a popup of its host page, which must stay open. */
+  onEscape(e: Event): void {
+    e.preventDefault();
+    e.stopPropagation();
+    this.closed.emit();
   }
 }
