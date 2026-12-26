@@ -19,8 +19,8 @@ export const WIDGET_SCRIPT = '/widgets/expenses/main.js';
  * places the element. The widget follows the portal's design tokens and its `dark` class by itself.
  *
  * Not signed in: guest mode (nothing leaves the browser; gone when the session ends). Signed in: cookie mode, where the
- * widget calls the gateway with the same session cookie the rest of the portal uses, so the data is saved. Cookie mode
- * stays off (`persistSignedIn`) until the gateway route and labs-service are deployed.
+ * widget calls the gateway with the same session cookie the rest of the portal uses, so the data is saved. `persistSignedIn`
+ * switches cookie mode off: everyone is then a guest again.
  */
 @Component({
   selector: 'app-expenses-page',

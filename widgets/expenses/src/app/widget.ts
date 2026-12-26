@@ -4,7 +4,10 @@ import { Api } from './api';
 import { Activity } from './activity';
 import { GroupDetail } from './group-detail';
 import { GroupList } from './group-list';
+import { GroupsStore } from './groups-store';
 import { GuestCalculator } from './guest-calculator';
+import { countsText } from './guest-export';
+import { GuestHandoff } from './guest-handoff';
 import { Home } from './home';
 import { People } from './people';
 import { Profile } from './profile';
@@ -31,6 +34,8 @@ import { errorMessage } from './util';
 @Component({
   selector: 'sw-widget',
   imports: [GroupList, GroupDetail, Home, Profile, Activity, People],
+  // One hand-off per element: a popup opened again starts from the tab's guest data as it is.
+  providers: [GuestHandoff],
   styleUrl: './widget.scss',
   // Shadow DOM: the host page's CSS can't reach in, and ours can't leak out. Colour and font choices are
   // exposed as --sw-* custom properties, which do cross the boundary, so the host can still theme the widget.
@@ -69,27 +74,46 @@ import { errorMessage } from './util';
                 }
               </p>
             }
-            @switch (nav.tab()) {
-              @case ('home') { <sw-home /> }
-              @case ('activity') { <sw-activity /> }
-              @case ('people') { <sw-people /> }
-              @case ('profile') { <sw-profile /> }
-              @default {
-                <div class="sw-split">
-                  <section class="sw-pane-list" aria-label="Groups"><sw-group-list /></section>
-                  <section class="sw-pane-detail" aria-label="Group">
-                    @if (nav.groupId() !== null) {
-                      @for (id of [nav.groupId()]; track id) {
-                        <sw-group-detail [groupId]="id!" />
+            @if (ctx.mode() === 'cookie') {
+              @if (handoff.pending(); as guest) {
+                <section class="sw-guest-note" aria-label="Guest data in this tab">
+                  <p>You have guest data in this tab: {{ countsText(guest) }}. Keep it in your account?</p>
+                  @if (handoff.failure(); as why) {
+                    <p class="sw-field-error" role="alert">{{ why }}</p>
+                  }
+                  <div class="sw-actions sw-actions-start">
+                    <button type="button" class="sw-btn sw-btn-primary" [disabled]="handoff.working()" (click)="handoff.keep()">{{ handoff.working() ? 'Keeping…' : 'Keep it' }}</button>
+                    <button type="button" class="sw-btn" [disabled]="handoff.working()" (click)="handoff.discard()">Discard it</button>
+                  </div>
+                </section>
+              } @else if (handoff.kept(); as kept) {
+                <p class="sw-guest-note" role="status">{{ kept }}</p>
+              }
+            }
+            <!-- A new screen per mode, so a change of mode never leaves the other ledger's lists on screen. -->
+            @for (mode of [ctx.mode()]; track mode) {
+              @switch (nav.tab()) {
+                @case ('home') { <sw-home /> }
+                @case ('activity') { <sw-activity /> }
+                @case ('people') { <sw-people /> }
+                @case ('profile') { <sw-profile /> }
+                @default {
+                  <div class="sw-split">
+                    <section class="sw-pane-list" aria-label="Groups"><sw-group-list /></section>
+                    <section class="sw-pane-detail" aria-label="Group">
+                      @if (nav.groupId() !== null) {
+                        @for (id of [nav.groupId()]; track id) {
+                          <sw-group-detail [groupId]="id!" />
+                        }
+                      } @else {
+                        <div class="sw-empty sw-pane-empty">
+                          <p class="sw-empty-title">Select a group</p>
+                          <p class="sw-muted">Pick a group on the left to see its expenses and balances.</p>
+                        </div>
                       }
-                    } @else {
-                      <div class="sw-empty sw-pane-empty">
-                        <p class="sw-empty-title">Select a group</p>
-                        <p class="sw-muted">Pick a group on the left to see its expenses and balances.</p>
-                      </div>
-                    }
-                  </section>
-                </div>
+                    </section>
+                  </div>
+                }
               }
             }
           </main>
@@ -107,7 +131,10 @@ import { errorMessage } from './util';
 export class Widget {
   readonly ctx = inject(HostContext);
   readonly nav = inject(Nav);
+  readonly handoff = inject(GuestHandoff);
+  readonly countsText = countsText;
   private readonly api = inject(Api);
+  private readonly store = inject(GroupsStore);
   private readonly calculator = inject(GuestCalculator);
   readonly themes = inject(Theme);
 
@@ -137,13 +164,13 @@ export class Widget {
       this.ctx.staticToken.set(this.token());
       this.ctx.provider.set(this.tokenProvider());
       this.ctx.defaultCurrency.set(this.defaultCurrency());
-      this.ctx.mode.set(this.authMode());
+      this.switchMode(this.authMode());
       this.themes.fromHost.set(this.theme());
     });
 
-    // Once we have a way to authenticate, ask the backend who we are.
+    // Once we have a way to authenticate, ask the backend who we are (again after a change of mode, which forgot it).
     effect(() => {
-      if (this.ctx.ready()) untracked(() => this.loadMe());
+      if (this.ctx.ready() && !this.ctx.me()) untracked(() => this.loadMe());
     });
 
     // A guest's numbers come from the calculators, which can be cold: wake them as soon as the widget is up.
@@ -161,5 +188,15 @@ export class Widget {
       next: (me) => this.ctx.me.set(me),
       error: (e) => this.meError.set(errorMessage(e)),
     });
+  }
+
+  /** A different mode is a different ledger (the account's, or this tab's): nothing read from the old one stays. */
+  private switchMode(mode: AuthMode): void {
+    if (untracked(this.ctx.mode) !== mode) {
+      this.store.reset();
+      this.ctx.me.set(null);
+      this.nav.toTab('home');
+    }
+    this.ctx.mode.set(mode);
   }
 }

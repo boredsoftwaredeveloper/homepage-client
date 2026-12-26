@@ -12,6 +12,8 @@ import {
   GroupUpdate,
   GuestSplitRequest,
   GuestSplitResponse,
+  ImportResult,
+  LedgerExport,
   Me,
   MeUpdate,
   Overview,
@@ -132,6 +134,11 @@ export class HttpBackend implements LedgerBackend {
 
   activity(before?: string): Observable<Page<ActivityItem>> {
     return this.http.get<Page<ActivityItem>>(this.url(paged('/activity', PAGE_SIZE, before)));
+  }
+
+  /** Adds a whole ledger (a guest's, after signing in) to the account. It only adds: nothing that exists is changed. */
+  importLedger(ledger: LedgerExport): Observable<ImportResult> {
+    return this.http.post<ImportResult>(this.url('/import'), ledger);
   }
 
   /** The preview uses the anonymous calculator in both modes: one engine, and it stores nothing. */
