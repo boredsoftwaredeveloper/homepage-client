@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../../services/auth.service';
+import { LabsWarmupService } from '../../services/labs-warmup.service';
 import { AppsPageComponent } from './apps-page.component';
 
 @Component({ standalone: true, template: '<p class="open-app">An app</p>' })
@@ -10,13 +11,16 @@ class OpenAppStub {}
 
 describe('AppsPageComponent', () => {
   let fixture: ComponentFixture<AppsPageComponent>;
+  let warm: jasmine.Spy;
 
   beforeEach(() => {
+    warm = jasmine.createSpy('warm');
     TestBed.configureTestingModule({
       imports: [AppsPageComponent],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { isLoggedIn: signal(false), email: () => null, logout: () => Promise.resolve() } },
+        { provide: LabsWarmupService, useValue: { warm } },
       ],
     });
     fixture = TestBed.createComponent(AppsPageComponent);
@@ -41,6 +45,22 @@ describe('AppsPageComponent', () => {
       expect(card.textContent).toContain('Coming soon');
     }
   });
+
+  for (const type of ['pointerenter', 'focusin', 'touchstart']) {
+    it(`wakes labs-service when the Hisab Barabar card gets ${type}`, () => {
+      el().querySelector('a.card.live')!.dispatchEvent(new Event(type));
+
+      expect(warm).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('does not wake it for the apps that are only announced', () => {
+    for (const card of Array.from(el().querySelectorAll('.card.soon'))) {
+      for (const type of ['pointerenter', 'focusin', 'touchstart']) card.dispatchEvent(new Event(type));
+    }
+
+    expect(warm).not.toHaveBeenCalled();
+  });
 });
 
 describe('AppsPageComponent with an app open', () => {
@@ -49,6 +69,7 @@ describe('AppsPageComponent with an app open', () => {
       providers: [
         provideRouter([{ path: 'apps', component: AppsPageComponent, children: [{ path: 'hisab-barabar', component: OpenAppStub }] }]),
         { provide: AuthService, useValue: { isLoggedIn: signal(false), email: () => null, logout: () => Promise.resolve() } },
+        { provide: LabsWarmupService, useValue: { warm: () => undefined } },
       ],
     });
   });
