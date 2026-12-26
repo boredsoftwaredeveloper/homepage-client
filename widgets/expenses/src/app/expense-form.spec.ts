@@ -268,6 +268,17 @@ describe('ExpenseForm', () => {
     });
   });
 
+  describe('the date', () => {
+    it('only offers the days the server accepts', async () => {
+      const { fixture, el } = setup();
+      await settle(fixture);
+
+      const date = el.querySelector('input[type=date]') as HTMLInputElement;
+      expect(date.min).toBe('2000-01-01');
+      expect(date.max).toBe('2100-12-31');
+    });
+  });
+
   describe('saving', () => {
     it('sends what is on the screen as integers, and nothing the preview computed', async () => {
       const { api, fixture, el, saved } = setup();

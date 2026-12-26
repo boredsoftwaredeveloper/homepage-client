@@ -9,7 +9,7 @@ import { BASIS_POINTS_TOTAL, amountProblem, formatBasisPoints, formatMinor, pars
 import { MoneyPipe } from './money.pipe';
 import { Person } from './person';
 import { PersonFields, personInput } from './person-fields';
-import { errorMessage, todayIso } from './util';
+import { DATE_WINDOW, errorMessage, todayIso } from './util';
 
 interface RowState {
   included: boolean;
@@ -78,7 +78,7 @@ function valueText(type: SplitType, value: number | null, currency: string): str
           </label>
           <label class="sw-field">
             <span>Date</span>
-            <input class="sw-input" type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" />
+            <input class="sw-input" type="date" [attr.min]="dates.min" [attr.max]="dates.max" [ngModel]="date()" (ngModelChange)="date.set($event)" />
           </label>
         </div>
 
@@ -174,6 +174,7 @@ export class ExpenseForm implements OnInit {
   readonly description = signal('');
   readonly amount = signal('');
   readonly date = signal(todayIso());
+  readonly dates = DATE_WINDOW;
   readonly paidBy = signal(this.ctx.me()?.selfPersonId ?? '');
   readonly splitType = signal<SplitType>('EQUAL');
   private readonly state = signal<Record<string, RowState>>({});
