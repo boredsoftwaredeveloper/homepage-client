@@ -187,7 +187,7 @@ describe('GuestLedger', () => {
       expect(tooManyExpenses.status).toBe(409);
     });
 
-    it('stops short of what the calculator would refuse for size (32 KB) and still lets the guest delete', () => {
+    it('stops short of what the calculator would refuse for size (128 KB) and still lets the guest delete', () => {
       const people = Array.from({ length: GUEST_LIMITS.membersPerGroup - 1 }, (_, i) => ledger.addPerson(`Person ${i}`).ref);
       const everyone = [ledger.me().selfPersonId, ...people];
       const group = ledger.addGroup('Everyone', 'USD', people).ref;
@@ -205,7 +205,7 @@ describe('GuestLedger', () => {
 
       expect(refused?.status).toBe(409);
       expect(message(refused as HttpErrorResponse)).toBe('This guest ledger has grown too large. Delete something to add more.');
-      expect(added).toBeGreaterThan(20);
+      expect(added).toBeGreaterThan(100);
       expect(added).toBeLessThan(GUEST_LIMITS.expenses);
       ledger.deleteExpense(group, ledger.data.expenses[0].ref);
       ledger.addExpense(group, input(everyone[0], everyone), owed(everyone));
@@ -360,6 +360,8 @@ describe('GuestLedger', () => {
       rejects({ date: '2026-02-30' }, 'valid date');
       rejects({ date: '12/25/2026' }, 'valid date');
       rejects({ date: '' }, 'valid date');
+      rejects({ date: '1999-12-31' }, '2000-01-01 to 2100-12-31');
+      rejects({ date: '2101-01-01' }, '2000-01-01 to 2100-12-31');
       rejects({ splits: [] }, 'at least one person');
       rejects({ paidByPersonId: outsider }, 'member of the group');
       rejects({ splits: [{ personId: asha, value: null }, { personId: outsider, value: null }] }, 'member of the group');
@@ -367,6 +369,8 @@ describe('GuestLedger', () => {
       rejects({ splits: [{ personId: asha, value: 1.5 }] }, 'whole numbers');
       rejects({ paidByPersonId: 'nobody' }, 'doesn’t exist', 404);
       expect(failure(() => ledger.checkExpense('nowhere', input(asha, [asha]))).status).toBe(404);
+      expect(() => ledger.checkExpense(group, input(asha, [asha, ben], { date: '2000-01-01' }))).not.toThrow();
+      expect(() => ledger.checkExpense(group, input(asha, [asha, ben], { date: '2100-12-31' }))).not.toThrow();
       expect(ledger.data.expenses).toEqual([]);
     });
 
@@ -416,7 +420,11 @@ describe('GuestLedger', () => {
       rejects(ben, asha, 0, '2026-12-25', 'greater than zero');
       rejects(ben, asha, 100_000_000_001, '2026-12-25', 'too large');
       rejects(ben, asha, 100, 'yesterday', 'valid date');
+      rejects(ben, asha, 100, '1999-12-31', '2000-01-01 to 2100-12-31');
+      rejects(ben, asha, 100, '2101-01-01', '2000-01-01 to 2100-12-31');
       expect(failure(() => ledger.addSettlement(group, { fromPersonId: 'nobody', toPersonId: asha, amountMinor: 100, date: '2026-12-25' })).status).toBe(404);
+      expect(ledger.addSettlement(group, { fromPersonId: ben, toPersonId: asha, amountMinor: 100, date: '2000-01-01' }).date).toBe('2000-01-01');
+      expect(ledger.addSettlement(group, { fromPersonId: ben, toPersonId: asha, amountMinor: 100, date: '2100-12-31' }).date).toBe('2100-12-31');
     });
   });
 });

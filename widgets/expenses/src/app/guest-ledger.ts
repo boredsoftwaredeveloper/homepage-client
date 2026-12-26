@@ -12,7 +12,7 @@ import {
 } from './models';
 import { computeRequest } from './guest-calculator';
 import { MAX_AMOUNT_MINOR } from './money';
-import { EMAIL_RE } from './util';
+import { DATE_WINDOW, EMAIL_RE } from './util';
 
 /** The old engine's key (`sw-guest-v1`) is ignored: its data has another shape and is not carried over. */
 export const GUEST_STORAGE_KEY = 'sw-guest-v2';
@@ -24,7 +24,7 @@ export const GUEST_LIMITS = {
   membersPerGroup: 15,
   expenses: 150,
   settlements: 75,
-  bodyBytes: 32_768,
+  bodyBytes: 131_072,
 } as const;
 
 const STALE = 'This was changed after you read it. Reload and try again.';
@@ -173,7 +173,11 @@ function currencyCode(value: unknown): string {
 function validDate(value: unknown): string {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const parsed = new Date(`${value}T00:00:00Z`);
-    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value) return value;
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value) {
+      return value >= DATE_WINDOW.min && value <= DATE_WINDOW.max
+        ? value
+        : bad(`Pick a date from ${DATE_WINDOW.min} to ${DATE_WINDOW.max}.`);
+    }
   }
   return bad('Pick a valid date.');
 }
@@ -500,7 +504,7 @@ export class GuestLedger {
 
   /**
    * Applies one change to a copy, so a change that fails part-way leaves the ledger as it was, and keeps it only if the
-   * calculator would still accept the ledger (a request is capped at 32 KB, which wide expenses can reach first).
+   * calculator would still accept the ledger (a request is capped at 128 KB, which wide expenses can reach first).
    */
   private change<T>(mutate: (draft: GuestState) => T): T {
     const draft = JSON.parse(JSON.stringify(this.state)) as GuestState;

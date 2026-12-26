@@ -22,6 +22,9 @@ export function hueOf(key: string): number {
   return h % 360;
 }
 
+/** The days the server accepts for an expense or a payment (the contract's date window). */
+export const DATE_WINDOW = { min: '2000-01-01', max: '2100-12-31' } as const;
+
 export function todayIso(): string {
   const d = new Date();
   const mm = String(d.getMonth() + 1).padStart(2, '0');

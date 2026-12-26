@@ -5,7 +5,7 @@ import { Modal } from './modal';
 import { PersonRef, Transfer } from './models';
 import { amountProblem, formatMinor, parseMinor } from './money';
 import { Person } from './person';
-import { errorMessage, personOf, todayIso } from './util';
+import { DATE_WINDOW, errorMessage, personOf, todayIso } from './util';
 
 @Component({
   selector: 'sw-settle-dialog',
@@ -24,7 +24,7 @@ import { errorMessage, personOf, todayIso } from './util';
         </label>
         <label class="sw-field">
           <span>Date</span>
-          <input class="sw-input" type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" />
+          <input class="sw-input" type="date" [attr.min]="dates.min" [attr.max]="dates.max" [ngModel]="date()" (ngModelChange)="date.set($event)" />
         </label>
         <p class="sw-hint">This only records a payment that already happened. No money moves through the app.</p>
         @if (error()) {
@@ -54,6 +54,7 @@ export class SettleDialog implements OnInit {
 
   readonly amount = signal('');
   readonly date = signal(todayIso());
+  readonly dates = DATE_WINDOW;
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
 

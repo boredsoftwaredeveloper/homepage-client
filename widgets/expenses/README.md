@@ -29,7 +29,8 @@ the owner's own records: a name (up to 60 characters) and an optional email that
 - **Two backends, one interface.** Screens talk to `Api`, which hands each call to `HttpBackend` (signed in: the
   API, with the host's credentials) or `GuestBackend` (guest), both implementing `LedgerBackend`.
 - **Guest mode** keeps the guest's people, groups and expenses in this tab's `sessionStorage` (`sw-guest-v2`), with
-  the guest caps (15 people, 5 groups, 15 members a group, 150 expenses, 75 payments, a 32 KB request). Every number
+  the guest caps (15 people, 5 groups, 15 members a group, 150 expenses, 75 payments, a 128 KB request, dates from
+  2000-01-01 to 2100-12-31 as on the server). Every number
   comes from the two anonymous calculators, `POST /guest/split` (what each person owes for one expense) and
   `POST /guest/compute` (balances, simplified debts, totals for the whole ledger), asked once per ledger version. Their
   bodies hold only opaque refs, currencies and integers: never a name, an email or a description. So guest mode needs a

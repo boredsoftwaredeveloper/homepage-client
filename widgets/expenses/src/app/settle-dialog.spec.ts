@@ -37,6 +37,15 @@ describe('SettleDialog', () => {
     expect(amount(el).value).toBe('5.24');
   });
 
+  it('only offers the days the server accepts', async () => {
+    const { fixture, el } = setup();
+    await settle(fixture);
+
+    const date = el.querySelector('input[type=date]') as HTMLInputElement;
+    expect(date.min).toBe('2000-01-01');
+    expect(date.max).toBe('2100-12-31');
+  });
+
   it('records the payment with the typed amount in minor units, and tells the group', async () => {
     const { api, fixture, el, saved } = setup();
     await settle(fixture);
