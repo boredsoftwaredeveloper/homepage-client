@@ -28,4 +28,11 @@ export class GroupsStore {
   ensureLoaded(): void {
     if (this.groups() === null && !this.error()) this.load();
   }
+
+  /** Forgets what was read, for when the mode changes and the next ledger is a different one. */
+  reset(): void {
+    this.groups.set(null);
+    this.totals.set([]);
+    this.error.set(null);
+  }
 }
