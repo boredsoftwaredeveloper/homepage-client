@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ExpenseInput, GroupUpdate, GuestSplitRequest, Page, Person } from './models';
+import { IMPORT_GUEST } from './contract-examples';
 import { HostContext } from './host-context';
 import { HttpBackend } from './http-backend';
 import { errorMessage } from './util';
@@ -77,6 +78,7 @@ const cases: Case[] = [
   { name: 'createSettlement', run: (b) => b.createSettlement(GOA, { fromPersonId: CHEN, toPersonId: ASHA, amountMinor: 4381, date: '2026-12-25' }), method: 'POST', path: `/groups/${GOA}/settlements`, body: { fromPersonId: CHEN, toPersonId: ASHA, amountMinor: 4381, date: '2026-12-25' } },
   { name: 'activity, first page', run: (b) => b.activity(), method: 'GET', path: '/activity?limit=50' },
   { name: 'activity, next page', run: (b) => b.activity('eyJwIjoyfQ'), method: 'GET', path: '/activity?limit=50&before=eyJwIjoyfQ' },
+  { name: 'importLedger sends the whole document as it is', run: (b) => b.importLedger(IMPORT_GUEST), method: 'POST', path: '/import', body: IMPORT_GUEST },
   { name: 'split uses the anonymous calculator', run: (b) => b.split(splitRequest), method: 'POST', path: '/guest/split', body: splitRequest },
 ];
 

@@ -3,7 +3,7 @@
  * trip of asha, ben and chen in group goa, in INR. The specs use them as fixtures, so the widget is held to the same numbers
  * as the server's own examples. Nothing here is part of the widget.
  */
-import { ExpenseInput, GuestComputeRequest, GuestComputeResponse, GuestSplitRequest, GuestSplitResponse, SettlementInput } from './models';
+import { ExpenseInput, GuestComputeRequest, GuestComputeResponse, GuestSplitRequest, GuestSplitResponse, LedgerExport, SettlementInput } from './models';
 
 export const ASHA = 'asha';
 export const BEN = 'ben';
@@ -101,3 +101,38 @@ export const GOA_COMPUTE_RESPONSE: GuestComputeResponse = {
 /** GuestComputeEmptyRequest and GuestComputeEmptyResponse: how the widget warms the service. */
 export const EMPTY_COMPUTE_REQUEST: GuestComputeRequest = { selfRef: 'me', people: [], groups: [] };
 export const EMPTY_COMPUTE_RESPONSE: GuestComputeResponse = { groups: [], people: [], totals: [] };
+
+/** The two people of LedgerImportGuest. A guest's refs are UUIDs, and in the document they are only keys. */
+export const IMPORT_ASHA = '7c9e2d41-3b58-4f6a-a1d0-5e8b94c2f307';
+export const IMPORT_BEN = 'b2f4a8d6-19c3-4e75-8a02-d6c1e97f3b54';
+
+/** LedgerImportGuest: a guest's ledger after signing in, as POST /import takes it. Asha is the owner; Ben carries an email. */
+export const IMPORT_GUEST: LedgerExport = {
+  format: 'LedgerExport',
+  formatVersion: 1,
+  people: [
+    { id: IMPORT_ASHA, name: 'Asha', isSelf: true },
+    { id: IMPORT_BEN, name: 'Ben', email: 'ben@example.com', isSelf: false },
+  ],
+  groups: [
+    {
+      name: 'Goa trip',
+      currency: 'INR',
+      memberIds: [IMPORT_ASHA, IMPORT_BEN],
+      expenses: [
+        {
+          description: 'Dinner at the beach shack',
+          amountMinor: 10001,
+          paidByPersonId: IMPORT_ASHA,
+          splitType: 'EQUAL',
+          date: '2026-12-22',
+          splits: [
+            { personId: IMPORT_ASHA, value: null },
+            { personId: IMPORT_BEN, value: null },
+          ],
+        },
+      ],
+      settlements: [],
+    },
+  ],
+};

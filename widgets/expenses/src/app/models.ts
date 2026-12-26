@@ -193,6 +193,45 @@ export interface Overview {
   totals: CurrencyTotal[];
 }
 
+// ---- POST /import: a whole ledger (a guest's, after signing in) as one LedgerExport v1 document ----
+
+/** A person in the document. */
+export interface LedgerPerson {
+  /** Only a key inside the document: the server generates its own ids. */
+  id: string;
+  name: string;
+  /** True for the owner's own person, which an import does not create again (its name is ignored). At most one is marked. */
+  isSelf: boolean;
+  /** Only when one was typed. The server never sends a full address back. */
+  email?: string;
+}
+
+export interface LedgerGroup {
+  name: string;
+  currency: string;
+  /** Ids from `people`, each once. */
+  memberIds: string[];
+  /** In the order they were created: the server keeps it. */
+  expenses: ExpenseInput[];
+  settlements: SettlementInput[];
+}
+
+/** What POST /import takes. No `owedMinor` and no `version`: the server works every amount out again. */
+export interface LedgerExport {
+  format: 'LedgerExport';
+  formatVersion: 1;
+  people: LedgerPerson[];
+  groups: LedgerGroup[];
+}
+
+/** What an import added. */
+export interface ImportResult {
+  peopleCreated: number;
+  groupsCreated: number;
+  expensesCreated: number;
+  settlementsCreated: number;
+}
+
 // ---- The two anonymous calculators (POST /guest/split, POST /guest/compute): refs, currencies and integers only ----
 
 export interface GuestSplitInput {
