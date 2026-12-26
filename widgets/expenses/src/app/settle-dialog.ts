@@ -1,10 +1,11 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from './api';
 import { Modal } from './modal';
+import { PersonRef, Transfer } from './models';
+import { amountProblem, formatMinor, parseMinor } from './money';
 import { Person } from './person';
-import { Transfer } from './models';
-import { currencyDigits, errorMessage, todayIso } from './util';
+import { errorMessage, personOf, todayIso } from './util';
 
 @Component({
   selector: 'sw-settle-dialog',
@@ -13,13 +14,13 @@ import { currencyDigits, errorMessage, todayIso } from './util';
     <sw-modal title="Record a payment" (closed)="closed.emit()">
       <form ngNoForm class="sw-form" (submit)="save($event)">
         <p class="sw-settle-line">
-          <sw-person [user]="transfer().from" />
+          <sw-person [user]="from()" />
           <span class="sw-muted">paid</span>
-          <sw-person [user]="transfer().to" />
+          <sw-person [user]="to()" />
         </p>
         <label class="sw-field">
           <span>Amount ({{ currency() }})</span>
-          <input class="sw-input" type="number" inputmode="decimal" min="0" [step]="step" [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
+          <input class="sw-input" type="text" inputmode="decimal" autocomplete="off" [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
         </label>
         <label class="sw-field">
           <span>Date</span>
@@ -40,38 +41,44 @@ import { currencyDigits, errorMessage, todayIso } from './util';
 export class SettleDialog implements OnInit {
   private readonly api = inject(Api);
 
-  readonly groupId = input.required<number>();
+  readonly groupId = input.required<string>();
   readonly currency = input.required<string>();
   readonly transfer = input.required<Transfer>();
+  /** The group's members, to put a name to each id. */
+  readonly members = input.required<PersonRef[]>();
   readonly closed = output<void>();
   readonly saved = output<void>();
 
-  readonly amount = signal<number | null>(null);
+  readonly from = computed(() => personOf(this.members(), this.transfer().fromPersonId));
+  readonly to = computed(() => personOf(this.members(), this.transfer().toPersonId));
+
+  readonly amount = signal('');
   readonly date = signal(todayIso());
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
 
   ngOnInit(): void {
     // Pre-fill with the suggested amount.
-    this.amount.set(this.transfer().amount);
-  }
-
-  get step(): string {
-    return String(1 / 10 ** currencyDigits(this.currency()));
+    this.amount.set(formatMinor(this.transfer().amountMinor, this.currency()));
   }
 
   save(event: Event): void {
     event.preventDefault();
-    const amount = Number(this.amount());
-    if (!(amount > 0)) {
-      this.error.set('Enter an amount greater than zero.');
+    const text = this.amount();
+    const amountMinor = parseMinor(text, this.currency());
+    if (amountMinor === null || amountMinor <= 0) {
+      this.error.set(amountMinor === null && text.trim() ? amountProblem(text, this.currency()) : 'Enter an amount greater than zero.');
+      return;
+    }
+    if (!this.date()) {
+      this.error.set('Pick a date.');
       return;
     }
     this.error.set(null);
     this.saving.set(true);
     const t = this.transfer();
     this.api
-      .createSettlement(this.groupId(), { fromEmail: t.from.email, toEmail: t.to.email, amount, date: this.date() })
+      .createSettlement(this.groupId(), { fromPersonId: t.fromPersonId, toPersonId: t.toPersonId, amountMinor, date: this.date() })
       .subscribe({
         next: () => this.saved.emit(),
         error: (e) => {

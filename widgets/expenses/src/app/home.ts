@@ -5,9 +5,9 @@ import { HostContext } from './host-context';
 import { GroupDetail } from './models';
 import { MoneyPipe } from './money.pipe';
 import { Nav } from './nav';
-import { displayName, hueOf } from './util';
+import { hueOf } from './util';
 
-/** Landing tab: overall balance per currency, groups that need attention, quick actions. */
+/** Landing tab: what you are owed and owe per currency, groups that need attention, quick actions. */
 @Component({
   selector: 'sw-home',
   imports: [MoneyPipe, GroupCreate],
@@ -27,22 +27,19 @@ import { displayName, hueOf } from './util';
       @if (all.length === 0) {
         <div class="sw-empty">
           <p class="sw-empty-title">Welcome</p>
-          <p class="sw-muted">Create a group, add people by email, and start tracking who paid for what.</p>
+          <p class="sw-muted">Create a group, add the people you split with, and start tracking who paid for what.</p>
           <button type="button" class="sw-btn sw-btn-primary" (click)="creating.set(true)">Create your first group</button>
         </div>
       } @else {
         @for (t of store.totals(); track t.currency) {
-          <div class="sw-balance" [class.sw-balance-pos]="t.owed > t.owe" [class.sw-balance-neg]="t.owe > t.owed">
+          <div class="sw-balance">
             <div>
-              <span class="sw-balance-label">overall balance · {{ t.currency }}</span>
-              <span class="sw-balance-value sw-num">{{ t.owed - t.owe | money: t.currency }}</span>
-              <span class="sw-balance-note">
-                {{ t.owed === t.owe ? 'you’re all settled up' : t.owed > t.owe ? 'you are owed overall' : 'you owe overall' }}
-              </span>
+              <span class="sw-balance-label">you are owed · {{ t.currency }}</span>
+              <span class="sw-balance-value sw-num" [class.sw-pos]="t.owedToMeMinor > 0">{{ t.owedToMeMinor | money: t.currency }}</span>
             </div>
-            <div class="sw-balance-split">
-              <span class="sw-pill sw-pill-pos">owed {{ t.owed | money: t.currency }}</span>
-              <span class="sw-pill sw-pill-neg">you owe {{ t.owe | money: t.currency }}</span>
+            <div>
+              <span class="sw-balance-label">you owe · {{ t.currency }}</span>
+              <span class="sw-balance-value sw-num" [class.sw-neg]="t.iOweMinor > 0">{{ t.iOweMinor | money: t.currency }}</span>
             </div>
           </div>
         } @empty {
@@ -72,10 +69,10 @@ import { displayName, hueOf } from './util';
                     <span class="sw-muted">{{ g.memberCount }} {{ g.memberCount === 1 ? 'person' : 'people' }}</span>
                   </span>
                   <span class="sw-row-side">
-                    @if (g.myBalance > 0) {
-                      <span class="sw-pill sw-pill-pos">you are owed {{ g.myBalance | money: g.currency }}</span>
+                    @if (g.myBalanceMinor > 0) {
+                      <span class="sw-pill sw-pill-pos">you are owed {{ g.myBalanceMinor | money: g.currency }}</span>
                     } @else {
-                      <span class="sw-pill sw-pill-neg">you owe {{ g.myBalance | money: g.currency }}</span>
+                      <span class="sw-pill sw-pill-neg">you owe {{ g.myBalanceMinor | money: g.currency }}</span>
                     }
                   </span>
                 </button>
@@ -100,14 +97,11 @@ export class Home {
 
   readonly creating = signal(false);
 
-  readonly firstName = computed(() => {
-    const me = this.me();
-    return me ? displayName(me).split(' ')[0].split('@')[0] : '';
-  });
+  readonly firstName = computed(() => this.me()?.label.trim().split(' ')[0] ?? '');
 
   /** Groups where money is owed either way, biggest first. */
   readonly attention = computed(() =>
-    (this.store.groups() ?? []).filter((g) => g.myBalance !== 0).sort((a, b) => Math.abs(b.myBalance) - Math.abs(a.myBalance)),
+    (this.store.groups() ?? []).filter((g) => g.myBalanceMinor !== 0).sort((a, b) => Math.abs(b.myBalanceMinor) - Math.abs(a.myBalanceMinor)),
   );
 
   constructor() {

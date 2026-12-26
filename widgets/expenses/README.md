@@ -1,8 +1,8 @@
 # Expenses widget (`<split-expenses>`)
 
 The Splitwise-style expense splitter, built as an Angular Elements web component with Shadow DOM. It is its own
-project (Angular 20, own `package.json`) so it does not touch the portal's Angular 19 build. Its API is
-`labs-service` (`/api/v1/expenses/**`).
+project (Angular 20, own `package.json`) so it does not touch the portal's Angular 19 build. Its API is the Hisab
+Barabar v1 contract of `labs-service` (`/api/v1/expenses/**`, see below).
 
 ```bash
 npm ci
@@ -12,6 +12,32 @@ npm run build      # dist/.../browser/main.js, the single script a host page loa
 
 Dev page: `http://localhost:4200/?as=alice@example.com` (needs `labs-service` running with the `dev` profile, which
 provides `/dev/token`). Add `&theme=dark` to force a theme.
+
+## The API contract
+
+The widget follows `docs/api/hisab-barabar-v1.openapi.yaml` in `labs-service` (the reasons are in
+`docs/adr/0001-hisab-barabar-architecture.md`): UUID string ids, money as integers in minor units (`amountMinor`),
+percent in basis points, `PUT` for edits (no `PATCH`), keyset-paged lists (`limit`, `before`, `nextBefore`). People are
+the owner's own records: a name (up to 60 characters) and an optional email that comes back masked. The types are in
+`src/app/models.ts`; the limits (60, 100 and 254 characters, 100000000000 minor units) sit next to them and in
+`money.ts` and `guest-ledger.ts`.
+
+- **One engine.** Splitting, balances and simplified debts are the server's. The browser parses what is typed into
+  integers (`money.ts`, string logic, no floating point) and shows the numbers it is given. Its only sums are the
+  checks that catch a typing mistake (what is still to assign, percentages that must total 100) and what you paid
+  minus your own share on an expense row.
+- **Two backends, one interface.** Screens talk to `Api`, which hands each call to `HttpBackend` (signed in: the
+  API, with the host's credentials) or `GuestBackend` (guest), both implementing `LedgerBackend`.
+- **Guest mode** keeps the guest's people, groups and expenses in this tab's `sessionStorage` (`sw-guest-v2`), with
+  the guest caps (15 people, 5 groups, 15 members a group, 150 expenses, 75 payments, a 32 KB request). Every number
+  comes from the two anonymous calculators, `POST /guest/split` (what each person owes for one expense) and
+  `POST /guest/compute` (balances, simplified debts, totals for the whole ledger), asked once per ledger version. Their
+  bodies hold only opaque refs, currencies and integers: never a name, an email or a description. So guest mode needs a
+  connection; the widget sends an empty ledger to `/guest/compute` when it opens to wake the service.
+- The expense form previews the shares with `POST /guest/split` 400 ms after the last change, in both modes. Saving
+  sends the typed values; the server (or, for a guest, the calculator) works out each person's share again.
+
+The specs use the worked examples of the contract as fixtures (`src/app/contract-examples.ts`).
 
 ## Host contract
 

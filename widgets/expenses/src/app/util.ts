@@ -1,17 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { UserDto } from './models';
+import { Me, PersonRef } from './models';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'AUD', 'CAD', 'SGD', 'AED', 'JPY'];
 
-export function displayName(u: UserDto): string {
-  return u.displayName?.trim() || u.email.split('@')[0];
+export function displayName(p: { name: string }): string {
+  return p.name.trim();
 }
 
-export function initials(u: UserDto): string {
-  const parts = displayName(u).split(/[\s._-]+/).filter(Boolean);
-  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : displayName(u).slice(0, 2);
+export function initials(p: { name: string }): string {
+  const parts = displayName(p).split(/[\s._-]+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : displayName(p).slice(0, 2);
   return letters.toUpperCase();
 }
 
@@ -36,22 +36,20 @@ export function errorMessage(e: unknown): string {
     if (e.status === 401) return 'Your session has expired. Sign in again to continue.';
     const message = e.error?.message;
     if (typeof message === 'string' && message) return message;
+    if (e.status === 429) return 'Too many requests. Wait a moment, then try again.';
     return `The server couldn’t complete that request (error ${e.status}).`;
   }
   return 'Something went wrong. Try again.';
 }
 
-export function currencyDigits(code: string): number {
-  try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    return 2;
-  }
+/** "You" for the signed-in person, otherwise their name. For sentences like "You paid" / "Aarav paid". */
+export function who(p: PersonRef, me: Me | null): string {
+  return me && p.personId === me.selfPersonId ? 'You' : displayName(p);
 }
 
-/** "You" for the signed-in person, otherwise their name. For sentences like "You paid" / "Aarav paid". */
-export function who(u: UserDto, me: UserDto | null): string {
-  return me && u.id === me.id ? 'You' : displayName(u);
+/** The member with this id, for a screen that has only ids. */
+export function personOf(members: PersonRef[], personId: string): PersonRef {
+  return members.find((m) => m.personId === personId) ?? { personId, name: 'Someone' };
 }
 
 /** Formats a yyyy-MM-dd string without letting the browser's time zone shift the day. */

@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { from, switchMap, tap } from 'rxjs';
+import { catchError, from, switchMap, tap, throwError } from 'rxjs';
 import { HostContext } from './host-context';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -30,6 +30,11 @@ function loadCsrf(apiBaseUrl: string): Promise<Csrf> {
   return cachedCsrf;
 }
 
+/** Forgets the cached token, so the next changing request fetches a new one. */
+export function forgetCsrf(): void {
+  cachedCsrf = null;
+}
+
 /** Cookie mode: the session cookie rides along; changing requests also carry the CSRF header the gateway hands out. */
 async function withCookieSession(req: HttpRequest<unknown>, apiBaseUrl: string): Promise<HttpRequest<unknown>> {
   if (SAFE_METHODS.has(req.method)) return req.clone({ withCredentials: true });
@@ -37,25 +42,39 @@ async function withCookieSession(req: HttpRequest<unknown>, apiBaseUrl: string):
   return req.clone({ withCredentials: true, setHeaders: { [csrf.headerName]: csrf.token } });
 }
 
+/** The two anonymous calculators. They answer without a session, so a 401 from them never means "sign in again". */
+const CALCULATOR_URL = /\/guest\/(split|compute)(\?|$)/;
+
 /**
  * Attaches the host page's credentials to every API call: a bearer token fetched fresh (so refreshes are honoured), or
- * the session cookie in cookie mode. Guest mode never reaches the network, so nothing is added.
+ * the session cookie in cookie mode. A guest has no session, but the gateway still wants its CSRF token and cookie on
+ * the calculators' POSTs, so guest mode sends them like cookie mode does. A changing request refused with 403 is retried
+ * once with a new CSRF token (the old one went stale when the session was renewed).
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const ctx = inject(HostContext);
-  const authenticated =
-    ctx.mode() === 'cookie'
-      ? from(withCookieSession(req, ctx.apiBaseUrl()))
-      : from(ctx.getToken()).pipe(
-          switchMap((token) => [token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req]),
-        );
+  const apiBaseUrl = ctx.apiBaseUrl();
+  const withSession = ctx.mode() !== 'token';
+  const guestCall = ctx.mode() === 'guest' || CALCULATOR_URL.test(req.url);
+
+  const attempt = () => from(withCookieSession(req, apiBaseUrl)).pipe(switchMap((r) => next(r)));
+  const authenticated = withSession
+    ? attempt().pipe(
+        catchError((e: unknown) => {
+          if (e instanceof HttpErrorResponse && e.status === 403 && !SAFE_METHODS.has(req.method)) {
+            forgetCsrf();
+            return attempt();
+          }
+          return throwError(() => e);
+        }),
+      )
+    : from(ctx.getToken()).pipe(
+        switchMap((token) => next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req)),
+      );
   return authenticated.pipe(
-    switchMap((r) => next(r)),
     tap({
       error: (e) => {
-        if (e instanceof HttpErrorResponse && e.status === 401) ctx.authError.next();
-        // A stale CSRF token (the session was renewed): forget it so the next changing request fetches a new one.
-        if (e instanceof HttpErrorResponse && e.status === 403) cachedCsrf = null;
+        if (e instanceof HttpErrorResponse && e.status === 401 && !guestCall) ctx.authError.next();
       },
     }),
   );

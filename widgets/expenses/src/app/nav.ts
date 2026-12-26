@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type Tab = 'home' | 'activity' | 'groups' | 'friends' | 'profile';
+export type Tab = 'home' | 'activity' | 'groups' | 'people' | 'profile';
 
 /**
  * In-widget navigation. We deliberately avoid the Angular Router so the widget
@@ -10,7 +10,7 @@ export type Tab = 'home' | 'activity' | 'groups' | 'friends' | 'profile';
 export class Nav {
   readonly tab = signal<Tab>('home');
   /** The group open in the Groups tab, or null for the list on its own. */
-  readonly groupId = signal<number | null>(null);
+  readonly groupId = signal<string | null>(null);
 
   toTab(tab: Tab): void {
     this.tab.set(tab);
@@ -22,7 +22,7 @@ export class Nav {
     this.groupId.set(null);
   }
 
-  toGroup(id: number): void {
+  toGroup(id: string): void {
     this.tab.set('groups');
     this.groupId.set(id);
   }

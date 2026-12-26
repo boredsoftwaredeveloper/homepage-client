@@ -1,27 +1,28 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, switchMap } from 'rxjs';
 import { Api } from './api';
 import { GroupsStore } from './groups-store';
 import { Balances } from './balances';
 import { ExpenseForm } from './expense-form';
 import { GroupSettings } from './group-settings';
 import { HostContext } from './host-context';
-import { BalancesDto, ExpenseDto, GroupDetail as Group, SettlementDto, Transfer, UserDto } from './models';
+import { Expense, GroupBalances, GroupDetail as Group, Person as PersonRecord, Settlement, Transfer } from './models';
 import { MoneyPipe } from './money.pipe';
 import { Nav } from './nav';
 import { Person } from './person';
+import { PersonFields, personInput } from './person-fields';
 import { SettleDialog } from './settle-dialog';
-import { EMAIL_RE, errorMessage, hueOf, shortDate, who } from './util';
+import { errorMessage, hueOf, personOf, shortDate, who } from './util';
 
 type Tab = 'expenses' | 'balances' | 'members' | 'settings';
 type TimelineItem =
-  | { kind: 'expense'; date: string; key: string; expense: ExpenseDto }
-  | { kind: 'payment'; date: string; key: string; payment: SettlementDto };
+  | { kind: 'expense'; date: string; key: string; expense: Expense }
+  | { kind: 'payment'; date: string; key: string; payment: Settlement };
 
 @Component({
   selector: 'sw-group-detail',
-  imports: [FormsModule, Balances, ExpenseForm, GroupSettings, MoneyPipe, Person, SettleDialog],
+  imports: [FormsModule, Balances, ExpenseForm, GroupSettings, MoneyPipe, Person, PersonFields, SettleDialog],
   template: `
     <button type="button" class="sw-link sw-back" (click)="nav.toGroups()">‹ All groups</button>
 
@@ -53,10 +54,6 @@ type TimelineItem =
 
       <div class="sw-cards">
         <div class="sw-card">
-          <span class="sw-card-label">Group spend</span>
-          <span class="sw-card-value sw-num">{{ spend() | money: g.currency }}</span>
-        </div>
-        <div class="sw-card">
           <span class="sw-card-label">Payments to settle</span>
           <span class="sw-card-value sw-num">{{ balances()?.simplified?.length ?? 0 }}</span>
         </div>
@@ -64,7 +61,7 @@ type TimelineItem =
 
       <div class="sw-tabs" role="tablist">
         @for (t of tabs; track t.id) {
-          <button type="button" role="tab" class="sw-tab" [class.sw-on]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}@if (t.id === 'expenses' && expenses().length) { <span class="sw-seg-count">{{ expenses().length }}</span> }</button>
+          <button type="button" role="tab" class="sw-tab" [class.sw-on]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="selectTab(t.id)">{{ t.label }}@if (t.id === 'expenses' && expenses().length) { <span class="sw-seg-count">{{ expenses().length }}{{ expensesNext() ? '+' : '' }}</span> }</button>
         }
       </div>
 
@@ -86,11 +83,11 @@ type TimelineItem =
                       <span class="sw-date">{{ date(e.date) }}</span>
                       <span class="sw-row-main">
                         <span class="sw-row-title">{{ e.description }}</span>
-                        <span class="sw-muted">{{ who(e.paidBy) }} paid {{ e.amount | money: g.currency }}</span>
+                        <span class="sw-muted">{{ who(e.paidByPersonId) }} paid {{ e.amountMinor | money: g.currency }}</span>
                       </span>
                       <span class="sw-row-side">
                         @let p = position(e);
-                        <span class="sw-num">{{ e.amount | money: g.currency }}</span>
+                        <span class="sw-num">{{ e.amountMinor | money: g.currency }}</span>
                         @if (p > 0) {
                           <span class="sw-pill sw-pill-pos">you lent {{ p | money: g.currency }}</span>
                         } @else if (p < 0) {
@@ -103,26 +100,24 @@ type TimelineItem =
                     @if (open() === e.id) {
                       <div class="sw-detail">
                         <ul class="sw-detail-list">
-                          @for (s of e.splits; track s.user.id) {
+                          @for (s of e.splits; track s.personId) {
                             <li>
-                              <sw-person [user]="s.user" />
-                              <span class="sw-muted">{{ s.user.id === me()?.id ? 'owe' : 'owes' }}</span>
-                              <span class="sw-num">{{ s.owed | money: g.currency }}</span>
+                              <sw-person [user]="member(s.personId)" />
+                              <span class="sw-muted">{{ s.personId === me()?.selfPersonId ? 'owe' : 'owes' }}</span>
+                              <span class="sw-num">{{ s.owedMinor | money: g.currency }}</span>
                             </li>
                           }
                         </ul>
-                        <p class="sw-hint">Added by {{ who(e.createdBy) }}. Split {{ splitLabel(e) }}.</p>
-                        @if (canDelete(e)) {
-                          <button type="button" class="sw-link sw-link-gap" (click)="editing.set(e)">Edit expense</button>
-                          @if (confirming() === e.id) {
-                            <p class="sw-confirm" role="alert">
-                              Delete this expense? Balances will update.
-                              <button type="button" class="sw-btn sw-btn-danger" (click)="remove(e)">Delete expense</button>
-                              <button type="button" class="sw-btn" (click)="confirming.set(null)">Keep it</button>
-                            </p>
-                          } @else {
-                            <button type="button" class="sw-link sw-link-danger" (click)="confirming.set(e.id)">Delete expense</button>
-                          }
+                        <p class="sw-hint">Split {{ splitLabel(e) }}.</p>
+                        <button type="button" class="sw-link sw-link-gap" (click)="editing.set(e)">Edit expense</button>
+                        @if (confirming() === e.id) {
+                          <p class="sw-confirm" role="alert">
+                            Delete this expense? Balances will update.
+                            <button type="button" class="sw-btn sw-btn-danger" (click)="remove(e)">Delete expense</button>
+                            <button type="button" class="sw-btn" (click)="confirming.set(null)">Keep it</button>
+                          </p>
+                        } @else {
+                          <button type="button" class="sw-link sw-link-danger" (click)="confirming.set(e.id)">Delete expense</button>
                         }
                       </div>
                     }
@@ -132,68 +127,80 @@ type TimelineItem =
                   <li class="sw-payment">
                     <span class="sw-date">{{ date(pay.date) }}</span>
                     <span class="sw-row-main">
-                      <span class="sw-row-title">{{ who(pay.from) }} paid {{ who(pay.to) }}</span>
+                      <span class="sw-row-title">{{ who(pay.fromPersonId) }} paid {{ who(pay.toPersonId) }}</span>
                       <span class="sw-muted">Payment</span>
                     </span>
-                    <span class="sw-num sw-pos">{{ pay.amount | money: g.currency }}</span>
+                    <span class="sw-num sw-pos">{{ pay.amountMinor | money: g.currency }}</span>
                   </li>
                 }
               }
             </ul>
           }
+          @if (expensesNext() || paymentsNext()) {
+            <button type="button" class="sw-btn" [disabled]="loadingMore()" (click)="showMore()">{{ loadingMore() ? 'Loading…' : 'Show more' }}</button>
+          }
         }
         @case ('balances') {
           @if (balances(); as b) {
-            <sw-balances [data]="b" (settle)="settling.set($event)" />
+            <sw-balances [data]="b" [members]="g.members" (settle)="settling.set($event)" />
           } @else {
             <p class="sw-muted" role="status">Working out balances…</p>
           }
         }
         @case ('members') {
           <ul class="sw-ledger">
-            @for (m of g.members; track m.id) {
+            @for (m of g.members; track m.personId) {
               <li class="sw-member">
-                <sw-person [user]="m" />
-                <span class="sw-muted sw-member-email">{{ m.email }}</span>
-                @if (isCreator() && m.id !== me()?.id) {
-                  @if (removing() === m.id) {
+                <sw-person [user]="m" [hint]="emailOf(m.personId)" />
+                @if (m.personId !== me()?.selfPersonId) {
+                  @if (removing() === m.personId) {
                     <span class="sw-confirm" role="alert">
-                      Remove {{ m.displayName || m.email }}?
-                      <button type="button" class="sw-btn sw-btn-danger" (click)="removeMember(m.id)">Remove</button>
+                      Remove {{ m.name }}?
+                      <button type="button" class="sw-btn sw-btn-danger" (click)="removeMember(m.personId)">Remove</button>
                       <button type="button" class="sw-btn" (click)="removing.set(null)">Keep</button>
                     </span>
                   } @else {
-                    <button type="button" class="sw-link sw-link-danger" (click)="removing.set(m.id); memberError.set(null)">Remove</button>
+                    <button type="button" class="sw-link sw-link-danger" (click)="removing.set(m.personId); memberError.set(null)">Remove</button>
                   }
                 }
               </li>
             }
           </ul>
-          <form ngNoForm class="sw-field sw-add-member" (submit)="addMember($event)">
-            <label for="sw-add-email">Add someone by email</label>
-            <div class="sw-inline">
-              <input id="sw-add-email" class="sw-input" type="email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event); memberError.set(null)" placeholder="name@company.com" />
-              <button type="submit" class="sw-btn">Add person</button>
-            </div>
+          <div class="sw-form sw-add-member">
+            <h2 class="sw-section sw-section-first">Add someone</h2>
+            @if (available().length) {
+              <form ngNoForm class="sw-inline" (submit)="addKnown($event)">
+                <select class="sw-input" aria-label="Someone you already know" [ngModel]="pick()" (ngModelChange)="pick.set($event); memberError.set(null)">
+                  <option value="">Someone you already know…</option>
+                  @for (p of available(); track p.id) {
+                    <option [value]="p.id">{{ p.name }}{{ p.emailMasked ? ' · ' + p.emailMasked : '' }}</option>
+                  }
+                </select>
+                <button type="submit" class="sw-btn" [disabled]="!pick()">Add</button>
+              </form>
+            }
+            <form ngNoForm class="sw-form" (submit)="addNew($event)">
+              <sw-person-fields [(name)]="newName" [(email)]="newEmail" />
+              <div class="sw-actions"><button type="submit" class="sw-btn">Add new person</button></div>
+            </form>
             @if (memberError()) {
               <p class="sw-field-error" role="alert">{{ memberError() }}</p>
             }
-            <p class="sw-hint">They don’t need to have used the app yet. The group shows up for them the first time they open it.</p>
-          </form>
+          </div>
         }
         @case ('settings') {
-          <sw-group-settings [group]="g" [hasMoney]="expenses().length > 0 || payments().length > 0" [isCreator]="isCreator()" (changed)="group.set($event)" (gone)="onGone()" />
+          <sw-group-settings [group]="g" [hasMoney]="expenses().length > 0 || payments().length > 0" (changed)="group.set($event)" (gone)="onGone()" />
         }
       }
 
       @if (adding()) {
-        <sw-expense-form [group]="g" (closed)="adding.set(false)" (groupChanged)="group.set($event)" (saved)="onChanged(true)" />
+        <sw-expense-form [group]="g" (closed)="adding.set(false)" (groupChanged)="onGroupChanged($event)" (saved)="onChanged(true)" />
       }
       @if (editing(); as x) {
-        <sw-expense-form [group]="g" [expense]="x" (closed)="editing.set(null)" (groupChanged)="group.set($event)" (saved)="onEdited()" />
+        <sw-expense-form [group]="g" [expense]="x" (closed)="editing.set(null)" (groupChanged)="onGroupChanged($event)" (saved)="onEdited()" />
       }
       @if (settling(); as t) {
-        <sw-settle-dialog [groupId]="g.id" [currency]="g.currency" [transfer]="t" (closed)="settling.set(null)" (saved)="onChanged(false)" />
+        <sw-settle-dialog [groupId]="g.id" [currency]="g.currency" [transfer]="t" [members]="g.members" (closed)="settling.set(null)" (saved)="onChanged(false)" />
       }
     } @else if (!error()) {
       <p class="sw-muted" role="status">Loading group…</p>
@@ -207,7 +214,7 @@ export class GroupDetail implements OnInit {
   readonly nav = inject(Nav);
   readonly me = this.ctx.me;
 
-  readonly groupId = input.required<number>();
+  readonly groupId = input.required<string>();
 
   readonly tabs: { id: Tab; label: string }[] = [
     { id: 'balances', label: 'Balances' },
@@ -218,41 +225,61 @@ export class GroupDetail implements OnInit {
   readonly tab = signal<Tab>('balances');
 
   readonly group = signal<Group | null>(null);
-  readonly expenses = signal<ExpenseDto[]>([]);
-  readonly payments = signal<SettlementDto[]>([]);
-  readonly balances = signal<BalancesDto | null>(null);
+  readonly expenses = signal<Expense[]>([]);
+  /** Where the next page of expenses starts, or null when they are all loaded. */
+  readonly expensesNext = signal<string | null>(null);
+  readonly payments = signal<Settlement[]>([]);
+  readonly paymentsNext = signal<string | null>(null);
+  readonly balances = signal<GroupBalances | null>(null);
+  /** Everyone you have, for the masked emails and for adding someone you already know. Read when the People tab opens. */
+  readonly people = signal<PersonRecord[] | null>(null);
   readonly error = signal<string | null>(null);
+  readonly loadingMore = signal(false);
 
   readonly adding = signal(false);
-  readonly editing = signal<ExpenseDto | null>(null);
-  readonly removing = signal<number | null>(null);
+  readonly editing = signal<Expense | null>(null);
+  readonly removing = signal<string | null>(null);
   readonly settling = signal<Transfer | null>(null);
-  readonly open = signal<number | null>(null);
-  readonly confirming = signal<number | null>(null);
+  readonly open = signal<string | null>(null);
+  readonly confirming = signal<string | null>(null);
 
+  readonly pick = signal('');
+  readonly newName = signal('');
   readonly newEmail = signal('');
   readonly memberError = signal<string | null>(null);
 
   readonly myNet = computed(() => {
-    const id = this.me()?.id;
-    return this.balances()?.balances.find((b) => b.user.id === id)?.net ?? 0;
+    const id = this.me()?.selfPersonId;
+    return this.balances()?.balances.find((b) => b.personId === id)?.netMinor ?? 0;
   });
 
-  readonly isCreator = computed(() => {
-    const g = this.group();
-    const id = this.me()?.id;
-    return !!g && id !== undefined && g.createdBy.id === id;
+  /** People you have who are not in this group yet. */
+  readonly available = computed(() => {
+    const inGroup = new Set(this.group()?.members.map((m) => m.personId));
+    return (this.people() ?? []).filter((p) => !p.isSelf && !inGroup.has(p.id));
   });
 
-  readonly spend = computed(() => this.expenses().reduce((sum, e) => sum + e.amount, 0));
+  /**
+   * While a list has more pages to load, nothing older than the oldest date it reaches is shown: below that, an older
+   * payment (or expense) of the other list could be missing between the ones on screen.
+   */
+  private readonly horizon = computed(() => {
+    const reach: string[] = [];
+    const expenses = this.expenses();
+    const payments = this.payments();
+    if (this.expensesNext() && expenses.length) reach.push(expenses[expenses.length - 1].date);
+    if (this.paymentsNext() && payments.length) reach.push(payments[payments.length - 1].date);
+    return reach.reduce((newest, date) => (date > newest ? date : newest), '');
+  });
 
   /** Expenses and recorded payments in one newest-first list, like a ledger. */
   readonly timeline = computed<TimelineItem[]>(() => {
+    const horizon = this.horizon();
     const items: TimelineItem[] = [
-      ...this.expenses().map((expense): TimelineItem => ({ kind: 'expense', date: expense.date, key: `e${expense.id}`, expense })),
       ...this.payments().map((payment): TimelineItem => ({ kind: 'payment', date: payment.date, key: `p${payment.id}`, payment })),
+      ...this.expenses().map((expense): TimelineItem => ({ kind: 'expense', date: expense.date, key: `e${expense.id}`, expense })),
     ];
-    return items.sort((a, b) => b.date.localeCompare(a.date) || b.key.localeCompare(a.key));
+    return items.filter((i) => i.date >= horizon).sort((a, b) => b.date.localeCompare(a.date));
   });
 
   ngOnInit(): void {
@@ -270,12 +297,55 @@ export class GroupDetail implements OnInit {
     }).subscribe({
       next: (r) => {
         this.group.set(r.group);
-        this.expenses.set(r.expenses);
-        this.payments.set(r.payments);
+        this.expenses.set(r.expenses.items);
+        this.expensesNext.set(r.expenses.nextBefore);
+        this.payments.set(r.payments.items);
+        this.paymentsNext.set(r.payments.nextBefore);
         this.balances.set(r.balances);
         this.store.load();
       },
       error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
+
+  /** The next page of whichever list has more. */
+  showMore(): void {
+    const id = this.groupId();
+    const expensesBefore = this.expensesNext();
+    const paymentsBefore = this.paymentsNext();
+    this.loadingMore.set(true);
+    forkJoin({
+      expenses: expensesBefore ? this.api.expenses(id, expensesBefore) : of(null),
+      payments: paymentsBefore ? this.api.settlements(id, paymentsBefore) : of(null),
+    }).subscribe({
+      next: ({ expenses, payments }) => {
+        if (expenses) {
+          this.expenses.update((list) => [...list, ...expenses.items]);
+          this.expensesNext.set(expenses.nextBefore);
+        }
+        if (payments) {
+          this.payments.update((list) => [...list, ...payments.items]);
+          this.paymentsNext.set(payments.nextBefore);
+        }
+        this.loadingMore.set(false);
+      },
+      error: (e) => {
+        this.loadingMore.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+
+  selectTab(tab: Tab): void {
+    this.tab.set(tab);
+    if (tab === 'members') this.ensurePeople();
+  }
+
+  private ensurePeople(): void {
+    if (this.people() !== null) return;
+    this.api.people().subscribe({
+      next: (p) => this.people.set(p),
+      error: (e) => this.memberError.set(errorMessage(e)),
     });
   }
 
@@ -285,14 +355,21 @@ export class GroupDetail implements OnInit {
     this.load();
   }
 
-  /** The group was deleted, or you left it: it is no longer yours to look at. */
+  /** Someone was added to the group from inside the expense form. */
+  onGroupChanged(group: Group): void {
+    this.group.set(group);
+    this.people.set(null);
+    if (this.tab() === 'members') this.ensurePeople();
+  }
+
+  /** The group was deleted: it is no longer there to look at. */
   onGone(): void {
     this.store.load();
     this.nav.toGroups();
   }
 
-  removeMember(userId: number): void {
-    this.api.removeMember(this.groupId(), userId).subscribe({
+  removeMember(personId: string): void {
+    this.api.removeMember(this.groupId(), personId).subscribe({
       next: () => {
         this.removing.set(null);
         this.load();
@@ -315,38 +392,40 @@ export class GroupDetail implements OnInit {
     return hueOf(key);
   }
 
-  who(u: UserDto): string {
-    return who(u, this.me());
+  member(personId: string) {
+    return personOf(this.group()?.members ?? [], personId);
+  }
+
+  who(personId: string): string {
+    return who(this.member(personId), this.me());
+  }
+
+  emailOf(personId: string): string | undefined {
+    return this.people()?.find((p) => p.id === personId)?.emailMasked;
   }
 
   date(iso: string): string {
     return shortDate(iso);
   }
 
-  /** What this expense means for you: positive you lent, negative you owe, zero not involved. */
-  position(e: ExpenseDto): number {
-    const me = this.me();
-    if (!me) return 0;
-    const myShare = e.splits.find((s) => s.user.id === me.id)?.owed ?? 0;
-    const paid = e.paidBy.id === me.id ? e.amount : 0;
-    return Math.round((paid - myShare) * 100) / 100;
+  /** What this expense means for you: positive you lent, negative you owe, zero not involved. What you paid minus your own share. */
+  position(e: Expense): number {
+    const id = this.me()?.selfPersonId;
+    if (!id) return 0;
+    const myShare = e.splits.find((s) => s.personId === id)?.owedMinor ?? 0;
+    return (e.paidByPersonId === id ? e.amountMinor : 0) - myShare;
   }
 
-  splitLabel(e: ExpenseDto): string {
+  splitLabel(e: Expense): string {
     return { EQUAL: 'equally', EXACT: 'by exact amounts', PERCENT: 'by percentage', SHARES: 'by shares' }[e.splitType];
   }
 
-  canDelete(e: ExpenseDto): boolean {
-    const id = this.me()?.id;
-    return id === e.createdBy.id || id === e.paidBy.id;
-  }
-
-  toggle(id: number): void {
+  toggle(id: string): void {
     this.open.update((cur) => (cur === id ? null : id));
     this.confirming.set(null);
   }
 
-  remove(e: ExpenseDto): void {
+  remove(e: Expense): void {
     this.api.deleteExpense(this.groupId(), e.id).subscribe({
       next: () => {
         this.confirming.set(null);
@@ -357,21 +436,47 @@ export class GroupDetail implements OnInit {
     });
   }
 
-  addMember(event: Event): void {
+  /** Someone you already know, put in this group. */
+  addKnown(event: Event): void {
     event.preventDefault();
-    const email = this.newEmail().trim().toLowerCase();
-    if (!email) return;
-    if (!EMAIL_RE.test(email)) {
-      this.memberError.set(`“${email}” isn’t a valid email address.`);
-      return;
-    }
-    this.api.addMember(this.groupId(), email).subscribe({
+    const personId = this.pick();
+    if (!personId) return;
+    this.api.addMember(this.groupId(), personId).subscribe({
       next: (g) => {
         this.group.set(g);
-        this.newEmail.set('');
+        this.pick.set('');
         this.load();
       },
       error: (e) => this.memberError.set(errorMessage(e)),
     });
+  }
+
+  /** Someone new: added to your people with a name and, if you have it, an email, then put in this group. */
+  addNew(event: Event): void {
+    event.preventDefault();
+    if (!this.newName().trim() && !this.newEmail().trim()) return;
+    const parsed = personInput(this.newName(), this.newEmail());
+    if ('error' in parsed) {
+      this.memberError.set(parsed.error);
+      return;
+    }
+    this.memberError.set(null);
+    this.api
+      .createPerson(parsed.value)
+      .pipe(
+        switchMap((person) => {
+          this.people.update((list) => (list ? [person, ...list] : list));
+          return this.api.addMember(this.groupId(), person.id);
+        }),
+      )
+      .subscribe({
+        next: (g) => {
+          this.group.set(g);
+          this.newName.set('');
+          this.newEmail.set('');
+          this.load();
+        },
+        error: (e) => this.memberError.set(errorMessage(e)),
+      });
   }
 }
