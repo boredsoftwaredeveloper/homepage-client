@@ -9,7 +9,7 @@
       @for (app of apps; track app.slug) {
         <li>
           @if (app.status === 'live' && app.route) {
-            <a class="card live" [routerLink]="app.route" (pointerenter)="labs.warm()" (focusin)="labs.warm()" (touchstart)="labs.warm()">
+            <a class="card live" [routerLink]="app.route">
               <span class="material-icons-outlined icon" aria-hidden="true">{{ app.icon }}</span>
               <span class="name">{{ app.name }}</span>
               <span class="tagline">{{ app.tagline }}</span>
