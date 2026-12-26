@@ -147,6 +147,8 @@ describe('GuestHandoff', () => {
       else request.flush(echo, { status, statusText: 'Refused' });
 
       expect(handoff.failure()).toContain('Your guest data is still in this tab.');
+      // Only an answer that does not say "refused" can have come after the server took the import.
+      expect(handoff.failure()?.includes('couldn’t confirm')).toBe(status === 500 || status === 0);
       expect(handoff.failure()).not.toMatch(TYPED);
       expect(handoff.working()).toBe(false);
       expect(handoff.kept()).toBeNull();

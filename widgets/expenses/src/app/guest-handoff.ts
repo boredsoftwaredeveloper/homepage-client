@@ -24,7 +24,8 @@ const REFUSALS: Record<number, string> = {
   413: `This guest data is too big to move in one go. ${STAYS} Sign out and delete some of it, or discard it.`,
   429: `Too many requests right now. ${STAYS} Wait a moment, then try again.`,
 };
-const NOT_DONE = `That didn’t go through. ${STAYS} Check your connection and try again.`;
+// A server error or a dropped connection can come after the server took the import (there is no idempotency key), so this one does not say it failed.
+const NOT_DONE = `We couldn’t confirm that this went through. ${STAYS} If your groups already show it, discard it here; otherwise try again.`;
 const PROFILE_NOT_KEPT = 'Your name and default currency weren’t carried over: set them in Profile.';
 
 const refusal = (e: unknown): string => REFUSALS[e instanceof HttpErrorResponse ? e.status : 0] ?? NOT_DONE;
