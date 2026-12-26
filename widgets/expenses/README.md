@@ -48,9 +48,6 @@ the owner's own records: a name (up to 60 characters) and an optional email that
   sentence says why; it never repeats a name, an email or a description (`guest-handoff.ts`).
 - **A change of mode starts over.** When the host changes `auth-mode` (the session ended, say), the groups store, `me`
   and the open screen are forgotten and the widget starts at Home, so the other ledger's lists never stay on screen.
-- **Warming.** Besides the widget's own empty ledger to `/guest/compute` when a guest opens it, the portal wakes
-  `labs-service` before the app opens: once per page view, when the Applications card gets pointer, focus or touch
-  (`labs-warmup.service.ts` in the portal), so a cold start (about 20 seconds) is not waited for in the popup.
 
 The specs use the worked examples of the contract as fixtures (`src/app/contract-examples.ts`).
 
