@@ -37,6 +37,20 @@ the owner's own records: a name (up to 60 characters) and an optional email that
   connection; the widget sends an empty ledger to `/guest/compute` when it opens to wake the service.
 - The expense form previews the shares with `POST /guest/split` 400 ms after the last change, in both modes. Saving
   sends the typed values; the server (or, for a guest, the calculator) works out each person's share again.
+- **Signing in with guest data.** A guest's ledger stays in the tab's `sessionStorage` across the sign-in round trip, so
+  the signed-in widget finds it. Nothing is automatic: a banner says what the tab holds ("2 groups, 7 expenses": numbers
+  only) and the person chooses. *Keep it* sends the whole ledger as one `POST /import`. `guest-export.ts` builds the
+  `LedgerExport` v1 document: people as stored, members as listed, expenses and payments in the order they were made,
+  each expense's splits as typed, `isSelf` on the guest, an `email` only where one was typed, and no `owedMinor`, because
+  the server works every amount out again. Only once the server has taken it is the tab cleared and the lists read again
+  from the account, and a name or default currency the guest chose goes over in one `PUT /me`. *Discard it* clears the
+  tab and sends nothing. If the server does not take it (400, 401, 409, 413, 429, unreachable) the data stays and a fixed
+  sentence says why; it never repeats a name, an email or a description (`guest-handoff.ts`).
+- **A change of mode starts over.** When the host changes `auth-mode` (the session ended, say), the groups store, `me`
+  and the open screen are forgotten and the widget starts at Home, so the other ledger's lists never stay on screen.
+- **Warming.** Besides the widget's own empty ledger to `/guest/compute` when a guest opens it, the portal wakes
+  `labs-service` before the app opens: once per page view, when the Applications card gets pointer, focus or touch
+  (`labs-warmup.service.ts` in the portal), so a cold start (about 20 seconds) is not waited for in the popup.
 
 The specs use the worked examples of the contract as fixtures (`src/app/contract-examples.ts`).
 
@@ -44,9 +58,9 @@ The specs use the worked examples of the contract as fixtures (`src/app/contract
 
 | | |
 |---|---|
-| Attributes | `api-base-url` (use `/api/v1/expenses`), `default-currency`, `theme` (`light`, `dark`, `auto`) |
+| Attributes | `api-base-url` (use `/api/v1/expenses`), `auth-mode` (`token`, `cookie`, `guest`), `signed-in`, `default-currency`, `theme` (`light`, `dark`, `auto`) |
 | Properties | `tokenProvider` (async function returning a bearer token), or `token` |
-| Event | `authError`, fired on a 401 |
+| Events | `authError`, fired on a 401; `signInRequested`, fired by a guest's "Sign in" button |
 
 ## Styling
 
@@ -56,5 +70,7 @@ matches the portal and follows its `dark` class on `<html>` with no styling of i
 
 ## Status
 
-Not mounted in the portal yet. Still to do: a cookie sign-in mode (the portal's gateway keeps tokens server-side, so
-the widget cannot be handed a bearer token) and a page that loads the built script.
+Mounted in the portal as a popup over the Applications page (`/apps/hisab-barabar`, `expenses-page.component.ts`): a
+guest when nobody is signed in, and in cookie mode (saved through the gateway with the portal's session cookie) when
+someone is. The `persistSignedIn` flag in the portal's environment files switches cookie mode off, which makes everyone a
+guest again.
